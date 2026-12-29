@@ -387,7 +387,16 @@ def make_handler(api, token, port_ref):
             self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
 
+        def _drain(self):
+            """Read what the client sent before answering: Windows drops the answer if data is left unread."""
+            length = int(self.headers.get("Content-Length") or 0)
+            if not self.body_read and 0 < length <= 1_000_000:
+                self.connection.settimeout(2)
+                self.rfile.read(length)
+            self.body_read = True
+
         def _send(self, status, payload):
+            self._drain()
             body = json.dumps(payload, default=str).encode()
             self.send_response(status)
             self._cors()
@@ -409,6 +418,7 @@ def make_handler(api, token, port_ref):
             length = int(self.headers.get("Content-Length") or 0)
             if length > 1_000_000:
                 raise ApiError(413, "body too large")
+            self.body_read = True
             try:
                 data = json.loads(self.rfile.read(length) or b"{}")
             except json.JSONDecodeError:
@@ -426,6 +436,7 @@ def make_handler(api, token, port_ref):
         def _dispatch(self, method):
             url = urlparse(self.path)
             query = parse_qs(url.query)
+            self.body_read = False
             try:
                 if not self._host_ok():
                     raise ApiError(403, "bad Host header")

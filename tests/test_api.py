@@ -146,6 +146,10 @@ class ApiTest(unittest.TestCase):
                 with self.subTest(route=route, method=method):
                     self.assertEqual(self.call(method, route, {} if method != "GET" else None, token=None)[0], 401)
 
+    def test_refused_request_is_read_before_the_answer(self):
+        for _ in range(20):
+            self.assertEqual(self.call("POST", "/api/settings", {"x": "y" * 200_000}, token=None)[0], 401)
+
     def test_shutdown_requires_token(self):
         self.assertEqual(self.call("POST", "/api/shutdown", token=None)[0], 401)
 
