@@ -5,8 +5,8 @@
 **Find out why you lag before you pay to fix it.**
 
 A Windows desktop app that times your router, your internet provider and the internet while you play, shows where each
-lag spike started, and tells you whether a relay server could fix it. If one could, it can steer just that app's traffic
-through your own WireGuard relay.
+lag spike started, and tells you whether a relay server could fix it. It can also steer just that app's traffic through
+your own WireGuard relay; that part is built, but [not yet proven on a real server](#status).
 
 It works for anything that needs a steady connection: competitive games, video calls, remote desktop, trading terminals.
 There are no game-specific hacks, and it never reads or changes game memory or packets.
