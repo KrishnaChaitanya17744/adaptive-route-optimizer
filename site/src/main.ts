@@ -48,16 +48,6 @@ pause.addEventListener("click", () => {
   setPaused(off);
 });
 
-// L works from the page too, while the app is on screen.
-const app = document.querySelector<HTMLIFrameElement>("#app iframe")!;
-app.addEventListener("load", () => app.parentElement!.classList.add("ready"));
-let visible = false;
-new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.4 }).observe(app);
-addEventListener("keydown", (e) => {
-  if (visible && e.key.toLowerCase() === "l" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)
-    app.contentWindow?.postMessage("felt lag", "*");
-});
-
 // It's a Windows app: on a phone, offer to pass the page on instead of a file that can't run there.
 if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
   const get = document.getElementById("get")!;

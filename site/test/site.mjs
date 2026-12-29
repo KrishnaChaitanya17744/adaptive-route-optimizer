@@ -32,7 +32,6 @@ async function test(name, options, fn, expected = /$^/) {
 }
 const desktop = { viewport: { width: 1280, height: 800 } };
 const still = { ...desktop, reducedMotion: "reduce" };
-const frame = (page) => page.frames().find((f) => f.url().endsWith("app.html"));
 
 await test("the 3D trip moves, and the pause button stops it", desktop, async (page) => {
   await page.goto(url);
@@ -75,24 +74,6 @@ await test("the example adds up", still, async (page) => {
   const total = Number(await page.locator("#moments").textContent());
   assert.equal(counts.reduce((s, n) => s + Number(n), 0), total);
   assert.ok(total > 0);
-});
-
-await test("the app runs in the page: every screen opens, L answers", still, async (page) => {
-  await page.goto(url);
-  await page.locator(".window").scrollIntoViewIfNeeded();
-  await page.waitForSelector(".window.ready");
-  const app = frame(page);
-  for (const name of ["Overview", "Checks", "Apps", "Activity", "Relay", "Settings", "Lag watch"]) {
-    await app.locator(".rail button", { hasText: name }).click();
-    await app.waitForFunction(() => document.querySelector("main").innerText.length > 200);
-  }
-  await app.locator(".live-ms").waitFor();
-  await page.evaluate(() => document.activeElement.blur());
-  await page.locator("#app h2").click();
-  await page.evaluate(() => document.querySelector(".window").scrollIntoView({ block: "center" }));
-  await page.waitForTimeout(300);
-  await page.keyboard.press("l");
-  await app.locator(".mark-verdict").waitFor();
 });
 
 await test("a relay only helps with lag past your provider", still, async (page) => {
@@ -142,7 +123,7 @@ await test("search engines and shared links get what they need", still, async (p
   await page.goto(url);
   const data = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
   assert.equal(data["@type"], "SoftwareApplication");
-  for (const path of ["robots.txt", "sitemap.xml", "og.jpg", "favicon.svg", "404.html", "privacy.html"])
+  for (const path of ["robots.txt", "sitemap.xml", "og.jpg", "icon.png", "404.html", "privacy.html"])
     assert.equal((await page.request.get(url + path)).status(), 200, path);
   for (const href of await page.locator('a[href^="#"]').evaluateAll((all) => all.map((a) => a.getAttribute("href"))))
     assert.equal(await page.locator(href).count(), 1, `${href} leads nowhere`);

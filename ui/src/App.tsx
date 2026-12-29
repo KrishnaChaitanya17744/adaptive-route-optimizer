@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Activity as Pulse,
   AppWindow,
@@ -13,6 +13,8 @@ import { Button, Notice } from "./components/ui";
 import { MiniSwitch } from "./components/MiniSwitch";
 import { PathGlyph } from "./components/PathGlyph";
 import { Splash } from "./components/Splash";
+import { Stage } from "./components/Stage";
+import icon from "./icon.png";
 import { useBackend } from "./useBackend";
 import { Activity } from "./views/Activity";
 import { Apps } from "./views/Apps";
@@ -22,7 +24,7 @@ import { Relay } from "./views/Relay";
 import { Settings } from "./views/Settings";
 import { Watch } from "./views/Watch";
 
-type View = "overview" | "watch" | "checks" | "apps" | "activity" | "relay" | "settings";
+export type View = "overview" | "watch" | "checks" | "apps" | "activity" | "relay" | "settings";
 const NAV: { id: View; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: Gauge },
   { id: "watch", label: "Lag watch", icon: Pulse },
@@ -59,10 +61,10 @@ export function App() {
       <div className="shell" aria-hidden={splash || undefined}>
         <nav className="rail" aria-label="Main">
           <div className="brand">
-            <PathGlyph active="direct" size={22} />
+            <img src={icon} width={32} height={32} alt="" />
             <span>Route Optimizer</span>
           </div>
-          <ul>
+          <ul style={{ "--at": NAV.findIndex((n) => n.id === view) } as CSSProperties}>
             {NAV.map(({ id, label, icon: Icon }) => (
               <li key={id}>
                 <button
@@ -113,22 +115,25 @@ export function App() {
               ))}
             </Notice>
           )}
-          <div className="view" key={view}>
-            {view === "overview" && <Overview data={data} openWatch={() => setView("watch")} />}
-            {view === "watch" && <Watch open={session} />}
-            {view === "checks" && <Checks status={s} />}
-            {view === "apps" && (
-              <Apps
-                status={s}
-                openSession={(id) => {
-                  setSession(id);
-                  setView("watch");
-                }}
-              />
-            )}
-            {view === "activity" && <Activity events={data.events} />}
-            {view === "relay" && <Relay status={s} refresh={data.refresh} />}
-            {view === "settings" && <Settings status={s} refresh={data.refresh} />}
+          <div className="content">
+            <Stage view={view} opening={splash} lagging={!!s?.degraded} />
+            <div className="view" key={view}>
+              {view === "overview" && <Overview data={data} openWatch={() => setView("watch")} />}
+              {view === "watch" && <Watch open={session} />}
+              {view === "checks" && <Checks status={s} />}
+              {view === "apps" && (
+                <Apps
+                  status={s}
+                  openSession={(id) => {
+                    setSession(id);
+                    setView("watch");
+                  }}
+                />
+              )}
+              {view === "activity" && <Activity events={data.events} />}
+              {view === "relay" && <Relay status={s} refresh={data.refresh} />}
+              {view === "settings" && <Settings status={s} refresh={data.refresh} />}
+            </div>
           </div>
         </main>
       </div>

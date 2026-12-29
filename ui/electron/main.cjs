@@ -231,10 +231,7 @@ async function restartElevated() {
 }
 
 function trayIcon() {
-  const file = path.join(__dirname, "icon.png");
-  return fs.existsSync(file)
-    ? nativeImage.createFromPath(file).resize({ width: 16, height: 16 })
-    : nativeImage.createEmpty();
+  return nativeImage.createFromPath(path.join(__dirname, "tray.png")); // tray@2x.png is found by itself
 }
 
 async function call(route, body, timeout = 4000) {
@@ -323,9 +320,9 @@ function createWindow() {
     minHeight: 560,
     title: "Adaptive Route Optimizer",
     show: !START_HIDDEN,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0f0f10" : "#f4f4f5", // = --bg-deep, no flash before the splash paints
+    backgroundColor: "#0f0f10", // the splash is dark in both themes; no flash before it paints
     autoHideMenuBar: true,
-    icon: path.join(__dirname, "icon.png"),
+    icon: path.join(__dirname, "icon.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,

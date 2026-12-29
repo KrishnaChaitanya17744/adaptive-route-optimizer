@@ -26,17 +26,16 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
     </script>
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icon.png" type="image/png" />
   </head>
   <body>
     <a class="skip" href="#download">Skip to the download</a>
     <header class="top">
       <a class="brand" href="#top">
-        <svg width="26" height="16" viewBox="0 0 30 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 5h12M23 5h5" /><circle cx="18.5" cy="5" r="3.4" /><path d="M2 15h26" stroke-dasharray="3 5" /></svg>
+        <img src="./icon.png" width="30" height="30" alt="" />
         Route Optimizer
       </a>
       <nav aria-label="Main">
-        <a href="#app">Try the app</a>
         <a href="#relay">Relays</a>
         <a href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer">GitHub</a>
         <a href="#download">Download</a>
@@ -52,7 +51,7 @@
             <p>Every shot you fire crosses your Wi-Fi, your provider and half the internet. Route Optimizer times each part every second and shows you which one was late.</p>
             <div class="buttons">
               <a class="button" href="#download">Download for Windows</a>
-              <a class="button quiet" href="#app">Try it here first</a>
+              <a class="button quiet" href="#relay">Do I need a relay?</a>
             </div>
           </div>
           <div class="panel" data-stop>
@@ -105,18 +104,6 @@
           </div>
           <p class="legend">An example match with made-up timings, sorted by the app's real analysis. Tap a mountain to read it.</p>
           <div class="tip" hidden></div>
-        </div>
-      </section>
-
-      <section class="app" id="app">
-        <div class="head">
-          <h2>This is the app, running</h2>
-          <p>The same example match is playing in it now. Open any page. When you see a spike, press <kbd>L</kbd> or the “I felt lag” button and it tells you what happened. In a game, the shortcut is <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd>.</p>
-        </div>
-        <div class="window"><p class="wait">Starting the app…</p><iframe src="./app.html" title="Route Optimizer with an example match" loading="lazy"></iframe></div>
-        <div class="mini">
-          <iframe src="./app.html#mini" title="The mini window with an example match" loading="lazy" tabindex="-1"></iframe>
-          <p>In a borderless game you can keep just this on top: your ping now, and the last minute.</p>
         </div>
       </section>
 

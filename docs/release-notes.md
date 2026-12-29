@@ -1,4 +1,6 @@
-The first public beta of Adaptive Route Optimizer, for Windows 10 and 11.
+The second public beta of Adaptive Route Optimizer, for Windows 10 and 11.
+
+**New:** the app has a new look, with the 3D hardware from the website behind every page heading, and a new icon. Everything works as before. The 3D stops whenever another window is in use, so it doesn't take anything from your game. Also fixed: Windows sometimes reported a broken connection when the app's engine had refused a request.
 
 **Install:** download `Adaptive-Route-Optimizer-Setup.exe` below and run it. It brings everything it needs, and gets WireGuard only if you don't have it.
 

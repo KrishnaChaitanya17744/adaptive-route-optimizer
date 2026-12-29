@@ -11,6 +11,8 @@ your own WireGuard relay; that part is built, but [not yet proven on a real serv
 It works for anything that needs a steady connection: competitive games, video calls, remote desktop, trading terminals.
 There are no game-specific hacks, and it never reads or changes game memory or packets.
 
+_The pictures below are from a real PC, taken before the app got its new look._
+
 ![Overview: both network paths, every probe drawn, and the latest decision](docs/images/overview.png)
 
 <sub>Every screenshot is the real app on a real, unsteady Wi-Fi connection. No numbers are staged.</sub>
@@ -173,7 +175,7 @@ relay/       UDP echo server and probe agent that run on the VPS
 monitor/     baseline collector, log analysis, reports
 api/         local HTTP and event-stream API for the desktop app
 ui/          Electron and React desktop app
-site/        the website: the real app with an example match (Vite, TypeScript, WebGL).
+site/        the website: a 3D trip along the line and an example match (Vite, TypeScript, three.js).
              npm run build && npm test checks it in a real browser
 scripts/     prerequisites check, VPS setup, installer build
 docs/        architecture, methodology, setup, troubleshooting, manual tests, results

@@ -5,7 +5,7 @@ name: website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "ui/src/**", "config/profiles.json", ".github/workflows/site.yml"]
+    paths: ["site/**", "ui/src/scene/models.ts", "ui/src/types.ts", ".github/workflows/site.yml"]
   workflow_dispatch:
     inputs:
       commit:

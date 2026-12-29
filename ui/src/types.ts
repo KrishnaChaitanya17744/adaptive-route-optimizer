@@ -75,6 +75,8 @@ export interface Status {
   last_decision: Decision | null;
   watching: string | null;
   ping_ms: number | null;
+  /** The connection is worse than usual right now. */
+  degraded?: boolean;
   /** Games and known apps open now. */
   running: string[];
   /** Seconds since the last finished measurement. */

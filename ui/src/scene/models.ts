@@ -1,9 +1,12 @@
 // The hardware on the way to a game server, modelled in code. One unit is about 10 cm.
+// Used by the app (scene.ts) and by the website (site/src/journey.ts).
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 export const TEAL = new THREE.Color("#3ccfbd");
 export const AMBER = new THREE.Color("#ff9d1f");
+// the film curve darkens blacks, so start lighter to land on the background's own colour
+export const BEHIND = new THREE.Color("#1f1f21");
 
 const shell = new THREE.MeshPhysicalMaterial({ color: "#a3a19b", roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.5 });
 const dark = new THREE.MeshStandardMaterial({ color: "#232427", roughness: 0.5, metalness: 0.55 });
@@ -367,4 +370,39 @@ export function bundle(length: number): Model & { strands: THREE.CatmullRomCurve
     group.add(c, r, box(1.1, 0.2, 1.5, black, x, 0.1, 0));
   }
   return { group, lamps: [], spin: [], strands };
+}
+
+/** The floor is a pool of light that fades out, so there is no horizon. */
+export function pool() {
+  const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
+  const g = c.getContext("2d")!;
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (let i = 0; i <= 10; i++) r.addColorStop(i / 10, `rgb(${[0, 0, 0].map(() => Math.round(255 * (0.5 + 0.5 * Math.cos((Math.PI * i) / 10)) ** 1.5)).join(" ")})`);
+  g.fillStyle = r;
+  g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+
+/** Light running through a fibre, brighter and amber where there is lag. */
+export function light(speed: number, gap: number, seed = 0) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 }, uLagX: { value: -99 }, uLag: { value: 0 }, uBurst: { value: -1 },
+      uSpeed: { value: speed }, uGap: { value: gap }, uSeed: { value: seed },
+      uTeal: { value: TEAL }, uAmber: { value: AMBER }, uBack: { value: BEHIND },
+    },
+    vertexShader: `varying float vX, vFar; void main() {
+      vec4 w = modelMatrix * vec4(position, 1.); vX = w.x; vec4 v = viewMatrix * w; vFar = -v.z; gl_Position = projectionMatrix * v; }`,
+    fragmentShader: `varying float vX, vFar; uniform float uTime, uLagX, uLag, uBurst, uSpeed, uGap, uSeed; uniform vec3 uTeal, uAmber, uBack;
+      void main() {
+        float near = uLag * exp(-pow((vX - uLagX) / 3.4, 2.));
+        // in the lag the packets bunch up behind each other
+        float x = vX + near * 1.1 * sin((vX - uLagX) * .9);
+        float behind = fract((uTime * uSpeed - x) / uGap + uSeed);
+        float packet = pow(1. - behind, 9.) + near * .35 * step(.5, fract(behind * 5.));
+        float burst = uBurst < 0. ? 0. : exp(-pow((vX - uBurst) / .9, 2.)) * 3.5;
+        vec3 c = mix(uTeal, uAmber, near);
+        gl_FragColor = vec4(mix(c * (.16 + packet * 3.2 + burst), uBack, smoothstep(24., 46., vFar)), 1.);
+      }`,
+  });
 }
