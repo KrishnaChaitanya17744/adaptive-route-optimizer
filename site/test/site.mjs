@@ -103,17 +103,15 @@ await test("a relay only helps with lag past your provider", still, async (page)
   }
 });
 
-await Promise.all(
-  [[320, 640], [390, 844], [820, 1180], [1920, 1080], [844, 390]].map(([width, height]) =>
-    test(`fits ${width} x ${height}`, { viewport: { width, height }, reducedMotion: "reduce" }, async (page) => {
+// one after the other: several 3D pages at once are too much for a computer without a graphics card
+for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1920, 1080], [844, 390]])
+  await test(`fits ${width} x ${height}`, { viewport: { width, height }, reducedMotion: "reduce" }, async (page) => {
       for (const path of ["", "privacy.html"]) {
         await page.goto(url + path);
         const wide = await page.evaluate(() => document.documentElement.scrollWidth);
         assert.ok(wide <= width, `${path || "home"} is ${wide} px wide`);
       }
-    }),
-  ),
-);
+    });
 
 await test("nobody is shut out (accessibility rules, WCAG A and AA)", still, async (page) => {
   for (const path of ["", "privacy.html", "404.html"]) {

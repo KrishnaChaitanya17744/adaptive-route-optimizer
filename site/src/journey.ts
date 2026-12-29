@@ -225,12 +225,15 @@ export function journey() {
   function step(dt: number) {
     // a computer that can't keep up gets fewer pixels, not a stuttering page
     const now = performance.now();
-    if (now - before < 200 && ++frames && now - before > 27) slow++;
+    if (now - before < 1500 && ++frames && now - before > 27) slow += now - before > 90 ? 4 : 1;
     before = now;
-    if (frames >= 45) {
+    if (frames >= 45 || slow > 40) {
       if (slow > 26 && quality > 0.5) {
         quality -= 0.25;
         size();
+      } else if (slow > 26) {
+        bloom.enabled = false;
+        renderer.shadowMap.autoUpdate = false;
       }
       frames = slow = 0;
     }
