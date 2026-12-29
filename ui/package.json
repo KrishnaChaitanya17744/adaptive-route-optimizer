@@ -1,0 +1,96 @@
+{
+  "name": "adaptive-route-optimizer",
+  "productName": "Adaptive Route Optimizer",
+  "version": "1.0.0",
+  "description": "Measures direct vs WireGuard-relay routes and keeps latency-sensitive traffic on the steadier one.",
+  "private": true,
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "electron": "electron .",
+    "test": "npm run build && node test/desktop.cjs",
+    "dist": "npm run build && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "dev.adaptiveroute.optimizer",
+    "productName": "Adaptive Route Optimizer",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**",
+      "dist/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist/aro-backend",
+        "to": "backend",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../config",
+        "to": "default-config",
+        "filter": [
+          "profiles.json"
+        ]
+      },
+      {
+        "from": "../docs",
+        "to": "docs",
+        "filter": [
+          "**/*.md"
+        ]
+      },
+      {
+        "from": "../scripts",
+        "to": "relay-setup/scripts",
+        "filter": [
+          "deploy_vps.ps1",
+          "vps_setup.sh"
+        ]
+      },
+      {
+        "from": "../relay",
+        "to": "relay-setup/relay",
+        "filter": [
+          "udp_echo.py",
+          "probe_agent.py"
+        ]
+      },
+      {
+        "from": "../scripts/installer_wireguard.ps1",
+        "to": "installer_wireguard.ps1"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "electron/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "include": "../scripts/installer.nsh"
+    }
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

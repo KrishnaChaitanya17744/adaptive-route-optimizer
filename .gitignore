@@ -1,0 +1,28 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Build output (scripts\build.ps1)
+build/
+dist/
+ui/node_modules/
+ui/dist/
+ui/release/
+
+# Secrets: WireGuard configs hold the private key
+tunnel/configs/
+*.conf
+*.key
+
+# Personal data: measurements and this PC's settings (VPS address once set; defaults live in core/config.py)
+logs/
+config/settings.json
+
+# Local tool settings and private working notes
+.claude/
+CLAUDE.md
+HANDOFF.md
+VISION.md
+IMPLEMENTATION_PLAN.md
+docs/VISION_AUDIT.md

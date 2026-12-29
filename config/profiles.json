@@ -1,0 +1,58 @@
+{
+  "_comment": "Targets to measure. role: anchor = reference point near you / the target region; app_endpoint = a real endpoint the app talks to (find it with: python -m discovery); relay = our own VPS echo listener (added automatically when vps_ready is true). Every target's label says what the number really means.",
+  "profiles": {
+    "baseline": {
+      "name": "Baseline (general internet)",
+      "description": "Nearby anycast edges. Good for spotting local Wi-Fi/ISP problems; they are not game servers.",
+      "processes": [],
+      "targets": [
+        {"name": "cloudflare_tcp", "host": "1.1.1.1", "port": 443, "method": "tcp", "role": "anchor",
+         "label": "Cloudflare anycast edge nearest to you (TCP 443)"},
+        {"name": "google_tcp", "host": "8.8.8.8", "port": 443, "method": "tcp", "role": "anchor",
+         "label": "Google anycast edge nearest to you (TCP 443)"},
+        {"name": "cloudflare_icmp", "host": "1.1.1.1", "method": "icmp", "role": "anchor",
+         "label": "Cloudflare anycast edge nearest to you (ICMP)"}
+      ]
+    },
+    "gaming": {
+      "name": "Competitive gaming",
+      "description": "Anchors only until real game endpoints are discovered. Run discovery during a match to add the game's UDP server and a nearby anchor.",
+      "processes": ["VALORANT-Win64-Shipping.exe", "cs2.exe", "r5apex.exe", "r5apex_dx12.exe"],
+      "targets": [
+        {"name": "cloudflare_tcp", "host": "1.1.1.1", "port": 443, "method": "tcp", "role": "anchor",
+         "label": "Cloudflare anycast edge nearest to you (TCP 443)"},
+        {"name": "cloudflare_icmp", "host": "1.1.1.1", "method": "icmp", "role": "anchor",
+         "label": "Cloudflare anycast edge nearest to you (ICMP)"}
+      ]
+    },
+    "trading": {
+      "name": "Low-latency trading",
+      "description": "Exchange API edges. TCP handshake time to the exchange's nearest edge, not its matching engine.",
+      "processes": [],
+      "targets": [
+        {"name": "binance_api_tcp", "host": "api.binance.com", "port": 443, "method": "tcp", "role": "app_endpoint",
+         "label": "Binance API nearest edge (TCP 443 handshake)"},
+        {"name": "cloudflare_tcp", "host": "1.1.1.1", "port": 443, "method": "tcp", "role": "anchor",
+         "label": "Cloudflare anycast edge nearest to you (TCP 443)"}
+      ]
+    },
+    "remote_desktop": {
+      "name": "Remote desktop",
+      "description": "Add your RDP host (TCP 3389) or Parsec peer with discovery; anchors until then.",
+      "processes": ["mstsc.exe", "parsecd.exe"],
+      "targets": [
+        {"name": "google_tcp", "host": "8.8.8.8", "port": 443, "method": "tcp", "role": "anchor",
+         "label": "Google anycast edge nearest to you (TCP 443)"}
+      ]
+    },
+    "custom": {
+      "name": "Custom",
+      "description": "Your own targets.",
+      "processes": [],
+      "targets": [
+        {"name": "google_tcp", "host": "8.8.8.8", "port": 443, "method": "tcp", "role": "anchor",
+         "label": "Google anycast edge nearest to you (TCP 443)"}
+      ]
+    }
+  }
+}
