@@ -176,3 +176,7 @@ docs/        architecture, methodology, setup, troubleshooting, manual tests, re
 
 More: [Architecture](docs/ARCHITECTURE.md) · [How everything is measured](docs/METHODOLOGY.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.md) · [Manual tests](docs/MANUAL_TESTS.md)
+
+## License
+
+[MIT](LICENSE)
