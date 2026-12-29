@@ -34,14 +34,43 @@ kbd { font: 500 0.82em "Geist Variable", sans-serif; padding: 2px 7px; border-ra
 .top nav a { color: var(--text-2); text-decoration: none; padding: 6px 0; transition: color 150ms; }
 .top nav a:hover { color: var(--text); }
 
+/* ---------- the trip ---------- */
+.journey { height: 720svh; }
+.scene { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
+.scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms; mask-image: linear-gradient(#000 80%, transparent); }
+.ready .scene canvas { opacity: 1; }
+.scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--bg) 4%, rgb(15 15 16 / 0.86) 24%, transparent 50%); opacity: 0; transition: opacity 500ms; }
+.moving .scene::after { opacity: 1; }
+.panel, .route, .journey .pause { z-index: 1; }
+.panel { position: absolute; left: var(--pad); top: 50%; translate: 0 -50%; width: min(440px, 33vw); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 200ms, visibility 200ms; }
+.panel.on { opacity: 1; visibility: visible; transition-duration: 450ms; }
+.panel a { pointer-events: auto; }
+.panel > * { transition: transform 700ms cubic-bezier(.16, 1, .3, 1); transform: translateY(26px); }
+.panel > :nth-child(2) { transition-delay: 60ms; }
+.panel > :nth-child(3) { transition-delay: 120ms; }
+.panel.on > * { transform: none; }
+.panel h2 { margin-bottom: 18px; }
+.fix { margin-top: 20px; color: var(--text); font-size: 19px; }
+.hero h1 { margin-bottom: 22px; }
+.hero .buttons { margin-top: 30px; }
+.hero .quiet { background: rgb(60 60 64 / 0.75); }
+.route { position: absolute; left: var(--pad); bottom: 26px; display: flex; list-style: none; font-size: 13px; color: var(--text-3); opacity: 0; transition: opacity 300ms; }
+.moving .route { opacity: 1; }
+.route li { width: 74px; padding-top: 12px; border-top: 2px solid var(--raised); transition: color 300ms, border-color 300ms; }
+.route li.on { color: var(--text); border-color: var(--signal); }
+.journey.plain, .journey.plain .scene { height: auto; }
+.journey.plain .scene { position: static; padding: 130px var(--pad) 40px; }
+.journey.plain .panel { position: static; translate: none; opacity: 1; visibility: visible; width: auto; margin-bottom: 70px; }
+.journey.plain .panel > * { transform: none; }
+.journey.plain :is(canvas, .route, .pause) { display: none; }
+
 /* ---------- the match ---------- */
-.story { height: 460svh; }
+.story { height: 440svh; }
 .stage { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-step] { position: absolute; opacity: 0; visibility: hidden; transition: opacity 260ms, visibility 260ms; }
 [data-step].on { opacity: 1; visibility: visible; }
-.hero { top: clamp(96px, 15svh, 150px); left: var(--pad); right: var(--pad); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 72px; align-items: end; }
-.hero h1 { max-width: 11ch; grid-row: span 2; }
+.intro { top: clamp(70px, 11svh, 120px); left: var(--pad); right: var(--pad); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 72px; align-items: end; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .map { left: var(--pad); top: 50%; translate: 0 -50%; width: min(330px, 27vw); }
 .map h2 { font-size: clamp(28px, 2.7vw, 40px); margin-bottom: 18px; }
@@ -66,7 +95,7 @@ kbd { font: 500 0.82em "Geist Variable", sans-serif; padding: 2px 7px; border-ra
 
 .pause { position: absolute; right: var(--pad); bottom: 8px; min-height: 40px; padding: 0 12px; border-radius: 8px; background: rgb(15 15 16 / 0.7); color: var(--text-2); font-size: 13px; }
 .pause:hover, .pause[aria-pressed="true"] { color: var(--text); background: var(--raised); }
-.plain .pause, .plain .legend { display: none; }
+.plain .legend { display: none; }
 
 /* ---------- the app ---------- */
 .app { padding: clamp(90px, 11vw, 160px) 0 0; }
@@ -159,9 +188,16 @@ footer a:hover { color: var(--text); }
 @media (max-width: 860px) {
   body { font-size: 16px; }
   .top nav a:not(:last-child) { display: none; }
-  .hero, .head, .download { grid-template-columns: minmax(0, 1fr); }
-  .hero { top: 84px; gap: 18px; }
-  .hero h1 { grid-row: auto; }
+  .intro, .head, .download { grid-template-columns: minmax(0, 1fr); }
+  .intro { top: 60px; gap: 14px; }
+  .panel { top: 84px; translate: none; width: auto; right: var(--pad); }
+  .panel h2 { font-size: 30px; margin-bottom: 12px; }
+  .scene::after { background: linear-gradient(var(--bg) 12%, rgb(15 15 16 / 0.8) 28%, transparent 40%, transparent 80%, rgb(15 15 16 / 0.9) 94%); }
+  .hero h1 { margin-bottom: 16px; }
+  .hero .buttons { margin-top: 20px; }
+  .fix { margin-top: 12px; font-size: 17px; }
+  .route li { width: 62px; }
+  .route { bottom: 20px; }
   .hero .button { padding: 0 15px; font-size: 15px; }
   .map { top: 84px; translate: none; width: auto; right: var(--pad); }
   .legend { left: 14px; right: 14px; bottom: 10px; line-height: 1.4; }
@@ -177,7 +213,7 @@ footer a:hover { color: var(--text); }
   .questions { gap: 8px; }
   .questions p { margin-bottom: 18px; }
   .say { justify-self: start; }
-  .pause { bottom: 64px; right: 14px; }
+  .pause { bottom: 62px; right: 14px; }
   .mini { flex-direction: column; align-items: flex-start; gap: 16px; }
   .mini iframe { width: min(340px, 100%); }
   #fixes li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }

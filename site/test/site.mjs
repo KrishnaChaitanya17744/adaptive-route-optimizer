@@ -14,11 +14,11 @@ const browser = await chromium.launch({ args, ...where });
 const axe = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
 
 let failed = 0;
-async function test(name, options, fn) {
+async function test(name, options, fn, expected = /$^/) {
   const page = await browser.newPage(options);
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
-  page.on("console", (m) => /could not start/.test(m.text()) && problems.push(m.text()));
+  page.on("console", (m) => /could not start/.test(m.text()) && !expected.test(m.text()) && problems.push(m.text()));
   try {
     await fn(page);
     assert.deepEqual(problems, [], "errors in the page");
@@ -34,15 +34,39 @@ const desktop = { viewport: { width: 1280, height: 800 } };
 const still = { ...desktop, reducedMotion: "reduce" };
 const frame = (page) => page.frames().find((f) => f.url().endsWith("app.html"));
 
-await test("the first dots move, and the pause button stops them", desktop, async (page) => {
+await test("the 3D trip moves, and the pause button stops it", desktop, async (page) => {
   await page.goto(url);
-  await page.waitForTimeout(4000);
-  const shot = () => page.locator(".story canvas").screenshot().then((b) => b.toString("base64"));
+  await page.waitForSelector(".journey.ready");
+  await page.waitForTimeout(3000);
+  const shot = () => page.locator(".journey canvas").screenshot().then((b) => b.toString("base64"));
   assert.notEqual(await shot(), await shot(), "nothing moves");
   await page.click("#pause");
   await page.waitForTimeout(400);
   assert.equal(await shot(), await shot(), "it still moves");
 });
+
+await test("scrolling visits every stop, one at a time", still, async (page) => {
+  await page.goto(url);
+  await page.waitForSelector(".journey.ready");
+  const way = await page.evaluate(() => document.querySelector(".journey").offsetHeight - innerHeight);
+  const seen = [];
+  for (const at of [0, 0.15, 0.33, 0.52, 0.71, 0.93]) {
+    await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), way * at);
+    await page.waitForFunction(
+      ([n]) => [...document.querySelectorAll(".panel")].map((p) => +p.classList.contains("on")).join("") === "000000".replace(/0/g, (_, i) => (i === n ? "1" : "0")),
+      [seen.length],
+    );
+    seen.push(await page.locator(".panel.on :is(h1, h2)").textContent());
+  }
+  assert.equal(new Set(seen).size, 6);
+});
+
+await test("without 3D the words are all still there", still, async (page) => {
+  await page.addInitScript(() => (HTMLCanvasElement.prototype.getContext = () => null));
+  await page.goto(url);
+  await page.waitForSelector(".journey.plain");
+  assert.equal(await page.locator(".panel:visible").count(), 6);
+}, /could not start/);
 
 await test("the example adds up", still, async (page) => {
   await page.goto(url);

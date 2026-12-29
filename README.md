@@ -15,6 +15,9 @@ There are no game-specific hacks, and it never reads or changes game memory or p
 
 <sub>Every screenshot is the real app on a real, unsteady Wi-Fi connection. No numbers are staged.</sub>
 
+
+**[Website](https://krishnachaitanya17744.github.io/adaptive-route-optimizer/)** · **[Download the beta](https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/releases/latest)** (Windows 10 and 11)
+
 ## Why another one
 
 Most ping boosters start from "which route is faster?". This one starts from **"where does your lag begin, and can a relay

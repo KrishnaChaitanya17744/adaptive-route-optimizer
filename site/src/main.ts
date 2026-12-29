@@ -30,6 +30,13 @@ document.getElementById("fixes")!.replaceChildren(
   }),
 );
 
+// The hardware is the heaviest part, so the words and the rest of the page don't wait for it.
+import("./journey")
+  .then((m) => m.journey())
+  .catch((e) => {
+    console.warn("The 3D trip could not start", e);
+    document.querySelector(".journey")!.classList.add("plain");
+  });
 story();
 roads();
 quietSea(document.querySelector<HTMLCanvasElement>(".download canvas")!);
