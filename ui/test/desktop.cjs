@@ -407,6 +407,8 @@ function drive() {
         await shot("watch-session");
       });
       await test("a session can be copied as a picture", async () => {
+        await press("Lag watch", `document.querySelector(".rail")`);
+        await until("past sessions", () => js(`!!document.querySelector(".session-list button")`));
         // the clipboard is replaced, so running the test doesn't touch yours
         await js(`navigator.clipboard.write = async ([item]) => { const b = await item.getType("image/png");
         window.picture = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); }; true`);

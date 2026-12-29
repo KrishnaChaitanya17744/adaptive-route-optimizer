@@ -2,7 +2,7 @@ name: tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, main-o31k1r]
   pull_request:
 
 permissions:
