@@ -1,0 +1,88 @@
+name: installer
+
+# Builds the Setup file and tries it on a clean Windows PC, with and without WireGuard.
+# A tag such as v1.0.0 also puts it in a draft release, which stays hidden until someone publishes it.
+on:
+  push:
+    branches: [main, main-o31k1r]
+    tags: ["v*"]
+    paths: ["ui/**", "scripts/**", "relay/**", "api/**", "core/**", "engine/**", "telemetry/**", "tunnel/**", "discovery/**", "monitor/**", "requirements*.txt", ".github/workflows/installer.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: |
+          python -m venv venv
+          venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+      - run: npm ci
+        working-directory: ui
+      - run: powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: ui/release/*Setup*.exe
+          if-no-files-found: error
+
+  try:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup
+          path: setup
+      - run: powershell -ExecutionPolicy Bypass -File scripts\test_installer.ps1 -Setup (Get-Item setup\*.exe).FullName
+
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: |
+          python -m venv venv
+          venv\Scripts\python.exe -m pip install -r requirements.txt
+      - run: npm ci
+        working-directory: ui
+      - run: npm test
+        working-directory: ui
+
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: try
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup
+          path: setup
+      - run: gh release create "$GITHUB_REF_NAME" setup/*.exe --draft --title "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

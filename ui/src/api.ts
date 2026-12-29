@@ -32,6 +32,8 @@ declare global {
       miniState(): Promise<MiniState>;
       setMiniAuto(on: boolean): Promise<MiniState>;
       onMiniState(cb: (s: MiniState) => void): () => void;
+      hasWireGuard(): Promise<boolean>;
+      installWireGuard(): Promise<{ ok: boolean; message?: string }>;
       setupRelay(ip: string, user: string): Promise<{ ok: boolean; message?: string }>;
       appIcon(exe: string): Promise<string | null>;
       openPath(which: "logs" | "docs" | "vpsGuide"): Promise<void>;

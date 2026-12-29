@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld("aro", {
     ipcRenderer.on("mini-state", listener);
     return () => ipcRenderer.removeListener("mini-state", listener);
   },
+  hasWireGuard: () => ipcRenderer.invoke("has-wireguard"),
+  installWireGuard: () => ipcRenderer.invoke("install-wireguard"),
   setupRelay: (ip, user) => ipcRenderer.invoke("setup-relay", ip, user),
   appIcon: (exe) => ipcRenderer.invoke("app-icon", exe),
   openPath: (which) => ipcRenderer.invoke("open-path", which),

@@ -156,6 +156,18 @@ function drive() {
     return child;
   };
 
+  let wireguard = false; // TEST MOCK: a PC without WireGuard. Its install is recorded, not run
+  let wireguardScript = null;
+  const existsSync = fs.existsSync;
+  fs.existsSync = (p) => (/WireGuard[\\/]wireguard\.exe$/.test(String(p)) ? wireguard : existsSync(p));
+  const execFile = cp.execFile;
+  cp.execFile = (cmd, args, ...rest) => {
+    if (!args?.some?.((a) => String(a).includes("installer_wireguard.ps1"))) return execFile(cmd, args, ...rest);
+    wireguard = wireguardScript !== null; // the first try fails, the second works
+    wireguardScript = args[args.length - 2];
+    rest[rest.length - 1](null, wireguard ? "" : "failed: TEST MOCK no connection\r\n");
+  };
+
   const settings = () => JSON.parse(fs.readFileSync(path.join(home, "settings.json"), "utf8"));
   let win;
   const js = (code) => win.webContents.executeJavaScript(code, true);
@@ -404,6 +416,15 @@ function drive() {
           "the picture is empty or the wrong size",
         );
         await shows("Copied");
+      });
+      await test("a PC without WireGuard can get it from the Relay page", async () => {
+        await press("Relay", `document.querySelector(".rail")`);
+        await press("Install WireGuard");
+        await shows("WireGuard was not installed (TEST MOCK no connection)");
+        is(existsSync(wireguardScript), "the script isn't where the app looks for it");
+        await shot("relay-wireguard");
+        await press("Install WireGuard");
+        await until("the offer to leave", async () => !(await text()).includes("isn't on this PC"));
       });
       await test("relay setup: a bad address is refused, a good one starts the script", async () => {
         await press("Relay", `document.querySelector(".rail")`);

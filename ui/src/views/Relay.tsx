@@ -5,6 +5,7 @@ import { PathCheck } from "../components/PathCheck";
 import { ScoutCheck } from "../components/ScoutCheck";
 import { Button, Notice, PageHead } from "../components/ui";
 import { UdpCheck } from "../components/UdpCheck";
+import { InstallWireGuard, useWireGuard } from "../components/WireGuard";
 import type { Status } from "../types";
 
 interface TunnelInfo {
@@ -33,6 +34,7 @@ export function Relay({ status, refresh }: { status: Status | null; refresh: () 
   const [err, setErr] = useState<string | null>(null);
   const [checks, setChecks] = useState<{ check: string; ok: boolean; detail: string }[] | null>(null);
 
+  const [wireguard, setWireguard] = useWireGuard();
   const [ip, setIp] = useState("");
   const [user, setUser] = useState("ubuntu");
   const [setup, setSetup] = useState<{ at: number; ok: boolean; message?: string } | null>(null);
@@ -93,6 +95,7 @@ export function Relay({ status, refresh }: { status: Status | null; refresh: () 
                 Opens a PowerShell window that installs WireGuard and the two measuring services on the server over SSH,
                 with your key from the guide (.ssh\aro_vps). Your private WireGuard key never leaves this PC
               </span>
+              {wireguard === false && <InstallWireGuard onInstalled={() => setWireguard(true)} />}
               {window.aro ? (
                 <form
                   className="relay-form"
@@ -114,7 +117,7 @@ export function Relay({ status, refresh }: { status: Status | null; refresh: () 
                     User
                     <input value={user} onChange={(e) => setUser(e.target.value)} spellCheck={false} />
                   </label>
-                  <Button type="submit" kind="primary" disabled={!ip.trim() || !user.trim()}>
+                  <Button type="submit" kind="primary" disabled={!ip.trim() || !user.trim() || wireguard === false}>
                     Set up the server
                   </Button>
                 </form>
@@ -145,6 +148,7 @@ export function Relay({ status, refresh }: { status: Status | null; refresh: () 
     <div>
       <PageHead title="Relay">WireGuard tunnel to your relay server.</PageHead>
       {err && <Notice tone="bad">{err}</Notice>}
+      {wireguard === false && <InstallWireGuard onInstalled={() => setWireguard(true)} />}
       {info && !info.elevated && (
         <Notice tone="warn">
           Installing, starting and stopping the tunnel needs administrator rights. Restart the app as administrator from

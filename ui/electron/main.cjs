@@ -486,6 +486,24 @@ ipcMain.handle("restart-normal", async () => {
   await startBackend();
   return { ok: true };
 });
+const hasWireGuard = () =>
+  fs.existsSync(path.join(process.env.ProgramW6432 ?? "C:\\Program Files", "WireGuard", "wireguard.exe"));
+ipcMain.handle("has-wireguard", hasWireGuard);
+// The same script Setup runs: it skips an installed WireGuard, and checks the signature of a downloaded one.
+ipcMain.handle("install-wireguard", async () => {
+  const dir = app.isPackaged ? process.resourcesPath : path.join(REPO, "scripts");
+  const script = path.join(dir, "installer_wireguard.ps1");
+  const args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "install"];
+  const said = await new Promise((resolve) =>
+    execFile("powershell", args, { windowsHide: true }, (_err, stdout) => resolve(String(stdout))),
+  );
+  if (hasWireGuard()) return { ok: true };
+  const why = said.match(/failed: (.+)/)?.[1].trim();
+  return {
+    ok: false,
+    message: `WireGuard was not installed${why ? ` (${why})` : ""}. Check your connection and allow the Windows prompt, or get it from wireguard.com/install`,
+  };
+});
 // Opens a PowerShell window with the setup script, so every step and any SSH question is visible.
 ipcMain.handle("setup-relay", (_e, ip, user) => {
   if (net.isIP(ip) !== 4) return { ok: false, message: "That isn't an IPv4 address, such as 140.238.1.2" };

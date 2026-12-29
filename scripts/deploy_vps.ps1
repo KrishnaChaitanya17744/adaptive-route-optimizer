@@ -37,6 +37,16 @@ else { throw "found neither the project's venv ($py) nor the installed app's bac
 if ($User -notmatch '^[a-z_][a-z0-9_-]{0,31}$') { throw "User must be a Linux user name" }
 if (-not $DryRun -and -not (Test-Path $KeyFile)) { throw "SSH key not found: $KeyFile (see docs/VPS_SETUP.md)" }
 
+
+if (-not $DryRun -and -not (Get-Command ssh -ErrorAction SilentlyContinue)) {
+    Write-Host "==> Windows' SSH client is missing, adding it (Windows asks for permission, takes a few minutes)" -ForegroundColor Cyan
+    Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile -Command Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0"
+    $env:PATH += ";$env:SystemRoot\System32\OpenSSH"  # this window started before it was there
+    if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) {
+        throw "Windows could not add the SSH client. In Settings, search for 'optional features', add 'OpenSSH Client' and try again"
+    }
+}
+
 $sshOpts = @("-i", $KeyFile, "-p", "$Port", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15")
 $target = "$User@$VpsIp"
 $files = @("scripts\vps_setup.sh", "relay\udp_echo.py", "relay\probe_agent.py") | ForEach-Object { Join-Path $root $_ }
