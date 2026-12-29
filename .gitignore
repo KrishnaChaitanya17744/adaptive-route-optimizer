@@ -26,3 +26,7 @@ HANDOFF.md
 VISION.md
 IMPLEMENTATION_PLAN.md
 docs/VISION_AUDIT.md
+
+# Website
+site/node_modules/
+site/dist/
