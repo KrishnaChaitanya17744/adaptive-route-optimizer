@@ -4,193 +4,117 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Adaptive Route Optimizer: find out where your lag starts</title>
-    <meta name="description" content="A free Windows app that times your router, your provider and the internet while you play, and shows you where each lag spike started." />
-    <meta name="theme-color" content="#07443f" />
-    <meta property="og:title" content="Press L when it lags" />
-    <meta property="og:description" content="A free Windows app that shows you where each lag spike started, so you know what to fix before you pay." />
+    <meta name="description" content="A free Windows app that times your router, your provider and the internet every second while you play, and shows where each lag spike started." />
+    <meta name="theme-color" content="#0f0f10" />
+    <meta property="og:title" content="Find out where your lag starts" />
+    <meta property="og:description" content="A free Windows app that times your router, your provider and the internet every second while you play." />
     <meta property="og:image" content="https://krishnachaitanya17744.github.io/adaptive-route-optimizer/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <script>document.documentElement.classList.add("js");</script>
   </head>
   <body>
     <a class="skip" href="#download">Skip to the download</a>
-
     <header class="top">
       <a class="brand" href="#top">
-        <svg width="30" height="18" viewBox="0 0 30 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 5h12M23 5h5" /><circle cx="18.5" cy="5" r="3.4" /><path d="M2 15h26" stroke-dasharray="3 5" /></svg>
-        Adaptive Route Optimizer
+        <svg width="26" height="16" viewBox="0 0 30 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 5h12M23 5h5" /><circle cx="18.5" cy="5" r="3.4" /><path d="M2 15h26" stroke-dasharray="3 5" /></svg>
+        Route Optimizer
       </a>
       <nav aria-label="Main">
-        <a href="#route">The route</a>
-        <a href="#app">The app</a>
+        <a href="#app">Try the app</a>
+        <a href="#relay">Relays</a>
         <a href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer">GitHub</a>
-        <a class="nav-get" href="#download">Download</a>
+        <a href="#download">Download</a>
       </nav>
     </header>
 
     <main id="top">
-      <section class="hero" data-lag="hero">
-        <h1 class="big" aria-label="Press L when it lags">
-          <span class="line" data-letters="Press "><button class="key" type="button" data-press aria-label="Press L">L</button></span>
-          <span class="line" data-letters="when it lags"></span>
-        </h1>
-        <div class="hero-low">
-          <div>
-            <div class="verdict" aria-live="polite">
-              <b id="hero-verdict">Go on, press it.</b>
-              <span id="hero-fix">In a match it's Ctrl+Alt+L. The app then tells you what your connection was doing right then.</span>
-            </div>
-            <ol class="stops" id="hero-stops">
-              <li>Your PC</li>
-              <li>Wi-Fi and router</li>
-              <li>Your provider</li>
-              <li>Further out</li>
-            </ol>
-          </div>
-          <div class="get">
-            <p>A free Windows app that times every stop each second while you play, so you know what to fix before you pay for anything.</p>
-            <a class="button" href="#download">Download for Windows</a>
-            <small>Open source. Beta for Windows 10 and 11.</small>
-          </div>
-        </div>
-      </section>
-
-      <section class="route" id="route" data-lag="route" aria-label="The route your game takes">
-        <div class="route-stage">
-          <canvas id="route-canvas" aria-hidden="true"></canvas>
-          <div class="route-panels">
-            <article>
-              <h2>Your PC</h2>
-              <p>A download, a backup or an update can fill your line. The app watches this PC's own traffic, so it knows when the lag is yours.</p>
-              <p class="fix">Pause it while you play.</p>
-            </article>
-            <article>
-              <h2>Wi-Fi and router</h2>
-              <p>When your router answers late, everything after it is late too. That puts the lag inside your home.</p>
-              <p class="fix">Try a cable or move closer. A relay can't fix this one.</p>
-            </article>
-            <article>
-              <h2>Your provider</h2>
-              <p>Your router is quick and the next stop is slow. Now you have times to show, not just a feeling.</p>
-              <p class="fix">Send them to your provider. A relay still has to cross this part.</p>
-            </article>
-            <article>
-              <h2>Further out</h2>
-              <p>Home and provider are fine, and it still spikes. This is the one stretch a relay can go around.</p>
-              <p class="fix">Time the places you could rent one, before you pay.</p>
-            </article>
-            <article>
-              <h2>Game server</h2>
-              <p>Every stop was quick when you felt it. The app says so instead of inventing a problem to sell you a fix.</p>
-              <p class="fix calm">Look at your FPS or the game's own server.</p>
-            </article>
-          </div>
-          <ol class="route-nav" id="route-nav" aria-label="Jump to a stop"></ol>
-        </div>
-      </section>
-
-      <section class="trace" id="trace" data-lag="trace">
-        <div class="trace-head">
-          <h2 class="wide">Every spike gets a place</h2>
-          <p>It keeps timing in the background while you play. Afterwards, each spike sits in the row where it started. Move across the match to read any moment.</p>
-        </div>
-        <div class="rec">
+      <section class="story" aria-label="An example match, second by second">
+        <div class="stage">
           <canvas aria-hidden="true"></canvas>
-          <div class="reading" aria-live="polite">
-            <strong><span id="trace-ms">38</span><i>ms</i></strong>
-            <b id="trace-title"></b>
-            <span id="trace-fix"></span>
+          <div class="hero on" data-step>
+            <h1>Find out where your lag&nbsp;starts</h1>
+            <p>Route Optimizer times your router, your provider and the internet every second while you play. When a game stutters, you see which one was late and what would fix it.</p>
+            <div class="buttons">
+              <a class="button" href="#download">Download for Windows</a>
+              <a class="button quiet" href="#app">Try it here first</a>
+            </div>
           </div>
-          <input id="trace-range" type="range" min="0" max="239" value="98" aria-label="Move through the example match" />
-        </div>
-        <p class="trace-note">An example match, drawn to show how it works. The screenshots below are real.</p>
-      </section>
-
-      <section class="app" id="app" data-lag="app">
-        <div class="app-head">
-          <h2 class="wide">The real app, on a bad line</h2>
-          <p>These were taken on an unsteady Wi-Fi connection. No numbers are staged.</p>
-        </div>
-        <div class="app-body">
-          <div class="tabs" role="tablist" aria-label="Screens" aria-orientation="vertical">
-            <button role="tab" type="button" id="tab-0" aria-controls="screen" data-shot="overview" data-alt="Overview screen: the direct path drawn probe by probe, with a typical time and the worst 5 percent"><b>Overview</b><span>Every probe drawn as a dot, so a wobbly line looks wobbly.</span></button>
-            <button role="tab" type="button" id="tab-1" aria-controls="screen" data-shot="lag-watch" data-alt="Lag watch: a live graph with lag moments. Here the row that fills up is Unclear"><b>Lag watch</b><span>Here the router answered too late to be judged, so it says unclear instead of guessing.</span></button>
-            <button role="tab" type="button" id="tab-2" aria-controls="screen" data-shot="activity" data-alt="Activity: one day of the connection in 15 minute blocks, and a heatmap by hour"><b>Activity</b><span>Your day in 15-minute blocks, and the hours when your line is bad.</span></button>
-            <button role="tab" type="button" id="tab-3" aria-controls="screen" data-shot="scout" data-alt="Server scout: ten rentable regions sorted by their worst 5 percent"><b>Where to rent</b><span>Times real server regions from your PC, so you know before you pay.</span></button>
+          <div class="map" data-step>
+            <h2>Two hours of one match, a dot for every second</h2>
+            <p>Each line is two minutes of play. In the <b id="late">0</b> amber seconds the connection lagged. That's <span id="late-share">0%</span> of this match, in <span id="moments">0</span> separate spikes.</p>
           </div>
-          <div class="screen" id="screen" role="tabpanel" tabindex="0" aria-labelledby="tab-0"></div>
-        </div>
-      </section>
-
-      <section class="setup" id="download" data-lag="setup">
-        <div class="setup-copy">
-          <h2 class="wide">One file brings what's missing</h2>
-          <p>Setup looks before it downloads. If you already have WireGuard, it leaves yours alone.</p>
-          <fieldset class="have">
-            <legend>Is WireGuard on your PC?</legend>
-            <label><input type="radio" name="wg" value="no" checked /><span>No, or not sure</span></label>
-            <label><input type="radio" name="wg" value="yes" /><span>Yes, I have it</span></label>
-          </fieldset>
-          <a class="button dark" id="get" href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/releases">Get the Windows beta</a>
-          <button class="button dark" id="send" type="button" hidden>Send this page to your PC</button>
-          <p class="small" id="get-note">Opens the releases page on GitHub. Windows 10 or 11.</p>
-          <details>
-            <summary>Windows may say it doesn't know this app</summary>
-            <p>The beta isn't signed yet, so Windows can show "unknown publisher". If you got the file from our GitHub page, choose More info, then Run anyway. You can also read the code and build it yourself.</p>
-          </details>
-        </div>
-        <div class="pack" id="pack" data-wg="no">
-          <div class="stack" aria-hidden="true"><div class="iso"><i></i><i></i><i></i><i></i></div></div>
-          <ul>
-            <li class="wg"><b>WireGuard</b><span class="no">Downloaded from wireguard.com, signature checked, then installed</span><span class="yes">Already there, so it's skipped</span></li>
-            <li><b>Python</b><span>Inside the file, nothing to install</span></li>
-            <li><b>Measuring engine</b><span>Inside the file</span></li>
-            <li><b>The app</b><span>Inside the file</span></li>
-          </ul>
+          <div class="places" data-step>
+            <h2>Every spike goes to whoever was late</h2>
+            <div class="place whole"><div class="name"><b>Your ping</b></div><div class="plot strip"></div><p>The whole match, start to finish</p></div>
+            <div class="place"><div class="name"><b>This PC's traffic</b><span id="count-busy"></span></div><div class="plot"></div><p>Pause the download</p></div>
+            <div class="place"><div class="name"><b>Wi-Fi and router</b><span id="count-local"></span></div><div class="plot"></div><p>Use a cable, or sit closer</p></div>
+            <div class="place"><div class="name"><b>Your provider</b><span id="count-isp"></span></div><div class="plot"></div><p>Send them the times</p></div>
+            <div class="place"><div class="name"><b>Further out</b><span id="count-beyond"></span></div><div class="plot"></div><p>The only part a relay can go around</p></div>
+          </div>
+          <p class="legend">An example match with made-up timings, sorted by the app's real analysis</p>
+          <div class="tip" hidden></div>
         </div>
       </section>
 
-      <section class="proof" data-lag="proof">
-        <h2 class="wide">What's proven, and what isn't yet</h2>
-        <div class="proof-cols">
-          <div>
-            <h3>Works today</h3>
-            <ul>
-              <li>Timing your router, provider and the internet, every second</li>
-              <li>Lag watch on a real, unsteady connection</li>
-              <li>Daily history, the heatmap and the server scout</li>
-              <li>Only measuring. Until you set up a relay, it changes nothing on your PC</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Not proven yet</h3>
-            <ul>
-              <li>Lag watch during a real match</li>
-              <li>The relay on a real server. It's built and unit-tested, and there are no results to show you</li>
-              <li>Whether a relay helps your line. Sometimes the direct path is better, and the app says that too</li>
-            </ul>
-          </div>
+      <section class="app" id="app">
+        <div class="head">
+          <h2>This is the app, running</h2>
+          <p>The same example match is playing in it now. Open any page. When you see a spike, press <kbd>L</kbd> or the “I felt lag” button and it tells you what happened. In a game, the shortcut is <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd>.</p>
+        </div>
+        <div class="window"><iframe src="./app.html" title="Route Optimizer with an example match" loading="lazy"></iframe></div>
+        <div class="mini">
+          <iframe src="./app.html#mini" title="The mini window with an example match" loading="lazy" tabindex="-1"></iframe>
+          <p>In a borderless game you can keep just this on top: your ping now, and the last minute.</p>
         </div>
       </section>
 
-      <section class="end" data-lag="end">
-        <h2 class="big" aria-label="Next time, press L">
-          <span class="line" data-letters="Next time"></span>
-          <span class="line" data-letters="press "><button class="key" type="button" data-press aria-label="Press L">L</button></span>
-        </h2>
-        <a class="button" href="#download">Download for Windows</a>
+      <section class="relay" id="relay">
+        <div class="head">
+          <h2>It tells you when a relay is a waste of money</h2>
+          <p>A relay is a small server you rent, so your game can take another road. It only changes the part past your provider. It can't fix Wi-Fi, a busy line or your provider's own network, so the app counts first.</p>
+        </div>
+        <figure>
+          <figcaption>What the app says about the example match</figcaption>
+          <p class="said"><span id="fix-summary"></span> <span id="fix-relay" class="dim"></span></p>
+          <ul id="fixes"></ul>
+          <p class="small">Lag spikes each fix could have avoided, at the very best.</p>
+        </figure>
+      </section>
+
+      <section class="download" id="download">
+        <div>
+          <h2>Download the beta</h2>
+          <p>Free, open source, for Windows 10 and 11. Until you set up a relay yourself, it only measures and changes nothing on your network.</p>
+          <a class="button" id="get" href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/releases">Get it from GitHub</a>
+          <button class="button" id="send" type="button" hidden>Send this page to your PC</button>
+          <p class="small" id="get-note">The beta isn't signed yet, so Windows may say “unknown publisher”. If the file came from our GitHub page, choose More info, then Run anyway.</p>
+        </div>
+        <dl>
+          <div><dt>The app and its measuring engine</dt><dd>Inside the file. No Python or anything else to install first.</dd></div>
+          <div><dt>WireGuard</dt><dd>Already have it? Setup leaves yours alone. If not, it downloads it from wireguard.com, checks the signature and installs it.</dd></div>
+          <div><dt>No connection during setup?</dt><dd>Measuring works without WireGuard. Only a relay needs it.</dd></div>
+        </dl>
+      </section>
+
+      <section class="tested">
+        <h2>Tested, and not tested yet</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Timing your router, provider and the internet</th><td>Works on a real, unsteady Wi-Fi line</td></tr>
+            <tr><th scope="row">Finding where a spike started</th><td>Works on that line. When it can't tell, it says “unclear”</td></tr>
+            <tr class="open"><th scope="row">Lag watch through a full match</th><td>Not tested yet</td></tr>
+            <tr class="open"><th scope="row">The relay on a real server</th><td>Built and unit-tested, not tried on a real server yet</td></tr>
+          </tbody>
+        </table>
       </section>
     </main>
 
     <footer>
-      <span>Free and open source under the MIT licence.</span>
+      <span>MIT licence</span>
       <a href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer">Source code</a>
       <a href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/blob/main/docs/METHODOLOGY.md">How it measures</a>
       <a href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/issues">Report a problem</a>
     </footer>
-
-    <button class="key float" type="button" data-press aria-label="Make this section lag" hidden>L</button>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

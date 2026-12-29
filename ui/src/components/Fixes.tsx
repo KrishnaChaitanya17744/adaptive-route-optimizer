@@ -18,7 +18,7 @@ export function Fixes() {
         <h2 id="fixes-h">What would fix your lag</h2>
         {res.ready && (
           <span className="meta">
-            {res.sessions} sessions, {(res.seconds / 3600).toFixed(1)} h
+            {res.sessions} {res.sessions === 1 ? "session" : "sessions"}, {(res.seconds / 3600).toFixed(1)} h
           </span>
         )}
       </div>

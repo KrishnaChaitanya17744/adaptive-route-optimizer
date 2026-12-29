@@ -14,7 +14,7 @@ const length = (s: number) =>
     ? `${Math.round(s)} s`
     : s < 3600
       ? `${Math.round(s / 60)} min`
-      : `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, "0")} min`;
+      : `${Math.floor(Math.round(s / 60) / 60)} h ${String(Math.round(s / 60) % 60).padStart(2, "0")} min`;
 const when = (iso: string) =>
   new Date(iso).toLocaleString([], {
     weekday: "short",
