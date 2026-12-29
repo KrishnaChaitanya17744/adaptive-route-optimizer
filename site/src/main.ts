@@ -1,6 +1,8 @@
 import "./style.css";
 import { example, momentAt, PLACES } from "./example";
-import { story } from "./story";
+import { setPaused } from "./gl";
+import { roads } from "./roads";
+import { quietSea, story } from "./story";
 
 const text = (id: string, value: string | number) => (document.getElementById(id)!.textContent = String(value));
 
@@ -29,9 +31,19 @@ document.getElementById("fixes")!.replaceChildren(
 );
 
 story();
+roads();
+quietSea(document.querySelector<HTMLCanvasElement>(".download canvas")!);
+
+const pause = document.getElementById("pause")!;
+pause.addEventListener("click", () => {
+  const off = pause.getAttribute("aria-pressed") !== "true";
+  pause.setAttribute("aria-pressed", String(off));
+  setPaused(off);
+});
 
 // L works from the page too, while the app is on screen.
 const app = document.querySelector<HTMLIFrameElement>("#app iframe")!;
+app.addEventListener("load", () => app.parentElement!.classList.add("ready"));
 let visible = false;
 new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.4 }).observe(app);
 addEventListener("keydown", (e) => {

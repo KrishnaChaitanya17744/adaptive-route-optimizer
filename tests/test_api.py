@@ -1,11 +1,13 @@
 """API tests against a real HTTP server on a random port, with the TEST MOCK service from test_engine."""
 
 import json
+import re
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -133,6 +135,16 @@ class ApiTest(unittest.TestCase):
             status, body = self.call("POST", "/api/tunnel/install")
         self.assertEqual((status, body["error"]), (409, "needs admin"))
         self.assertEqual(self.call("POST", "/api/tunnel/explode")[0], 404)
+
+    def test_every_endpoint_requires_the_token(self):
+        source = (Path(__file__).resolve().parents[1] / "api" / "server.py").read_text(encoding="utf-8")
+        routes = {r for r in re.findall(r'"(/api/[a-z/]+)"', source)} - {"/api/health", "/api/tunnel/"}
+        routes.add("/api/tunnel/install")
+        self.assertGreater(len(routes), 25)
+        for route in sorted(routes):
+            for method in ("GET", "POST", "PUT"):
+                with self.subTest(route=route, method=method):
+                    self.assertEqual(self.call(method, route, {} if method != "GET" else None, token=None)[0], 401)
 
     def test_shutdown_requires_token(self):
         self.assertEqual(self.call("POST", "/api/shutdown", token=None)[0], 401)

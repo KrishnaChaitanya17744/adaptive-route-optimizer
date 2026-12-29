@@ -1,0 +1,7 @@
+# A pull request when a library has an update, once a month, grouped so it stays readable.
+version: 2
+updates:
+  - { package-ecosystem: npm, directory: /ui, schedule: { interval: monthly }, groups: { ui: { patterns: ["*"] } } }
+  - { package-ecosystem: npm, directory: /site, schedule: { interval: monthly }, groups: { site: { patterns: ["*"] } } }
+  - { package-ecosystem: pip, directory: /, schedule: { interval: monthly }, groups: { python: { patterns: ["*"] } } }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: monthly }, groups: { actions: { patterns: ["*"] } } }

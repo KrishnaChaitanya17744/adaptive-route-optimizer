@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy: Adaptive Route Optimizer</title>
+    <meta name="description" content="What Adaptive Route Optimizer stores, what it contacts, and how to delete its data." />
+    <meta name="theme-color" content="#0f0f10" />
+    <link rel="canonical" href="https://krishnachaitanya17744.github.io/adaptive-route-optimizer/privacy.html" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="top"><a class="brand" href="./">Route Optimizer</a></header>
+    <main class="page">
+      <h1>Privacy</h1>
+      <p>The app has no accounts, no analytics and no crash reports. Nobody, including its author, receives your measurements.</p>
+      <h2>What stays on your PC</h2>
+      <p>Your settings, ping measurements, lag watch sessions and logs. They include the names of the games you watch and the addresses you measure.</p>
+      <h2>What the app contacts</h2>
+      <p>A ping tool has to send pings. Whoever runs these servers sees your public IP address, as with any website:</p>
+      <ul>
+        <li>The targets in your profile, to time them. At first these are public servers from Cloudflare and Google.</li>
+        <li>Your router, and stops on the way to those servers.</li>
+        <li><code>speed.cloudflare.com</code>, only when you run the busy-line check.</li>
+        <li>Cloud and game server regions, only when you compare them.</li>
+        <li><code>api.ipify.org</code>, only when you verify a relay, to see which address you appear from.</li>
+        <li><code>download.wireguard.com</code>, only when WireGuard is missing and Setup or you install it.</li>
+        <li>Your own relay server, if you set one up.</li>
+      </ul>
+      <h2>How to delete it</h2>
+      <p>Uninstall the app in Windows Settings, then delete the folder <code>%APPDATA%\Adaptive Route Optimizer</code>. WireGuard stays, because other programs may use it. You can uninstall it the same way.</p>
+      <h2>This website</h2>
+      <p>It sets no cookies and has no analytics. It is hosted by GitHub, which logs visitors' IP addresses for security. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> covers that.</p>
+      <h2>Terms</h2>
+      <p>The app is free under the <a href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/blob/main/LICENSE">MIT licence</a>. It comes without a warranty.</p>
+    </main>
+  </body>
+</html>

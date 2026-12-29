@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://krishnachaitanya17744.github.io/adaptive-route-optimizer/sitemap.xml

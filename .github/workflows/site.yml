@@ -1,0 +1,49 @@
+name: website
+
+# Puts the website on GitHub Pages. Needs Settings > Pages > Source: GitHub Actions, once.
+# To go back to an earlier version: Actions > website > Run workflow, and give its commit.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "ui/src/**", "config/profiles.json", ".github/workflows/site.yml"]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit or tag to put online (empty: the newest)"
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+      - id: pages
+        uses: actions/deploy-pages@v4

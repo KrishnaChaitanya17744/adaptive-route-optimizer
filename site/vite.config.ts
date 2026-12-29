@@ -17,5 +17,5 @@ export default defineConfig({
   // ../ui has no node_modules when only the website is installed
   resolve: { dedupe: ["react", "react-dom", "lucide-react", "@fontsource-variable/geist", "@fontsource-variable/geist-mono"] },
   server: { fs: { allow: [".."] } },
-  build: { rolldownOptions: { input: ["index.html", "app.html"] } },
+  build: { rolldownOptions: { input: ["index.html", "app.html", "privacy.html"] } },
 });

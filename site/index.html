@@ -10,6 +10,22 @@
     <meta property="og:description" content="A free Windows app that times your router, your provider and the internet every second while you play." />
     <meta property="og:image" content="https://krishnachaitanya17744.github.io/adaptive-route-optimizer/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://krishnachaitanya17744.github.io/adaptive-route-optimizer/" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Adaptive Route Optimizer",
+        "description": "A Windows app that times your router, your provider and the internet every second while you play, and shows where each lag spike started.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "url": "https://krishnachaitanya17744.github.io/adaptive-route-optimizer/",
+        "downloadUrl": "https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/releases",
+        "license": "https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/blob/main/LICENSE",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -51,7 +67,8 @@
             <div class="place"><div class="name"><b>Your provider</b><span id="count-isp"></span></div><div class="plot"></div><p>Send them the times</p></div>
             <div class="place"><div class="name"><b>Further out</b><span id="count-beyond"></span></div><div class="plot"></div><p>The only part a relay can go around</p></div>
           </div>
-          <p class="legend">An example match with made-up timings, sorted by the app's real analysis</p>
+          <p class="legend">An example match with made-up timings, sorted by the app's real analysis. Tap a mountain to read it.</p>
+          <button class="pause" id="pause" type="button" aria-pressed="false">Pause motion</button>
           <div class="tip" hidden></div>
         </div>
       </section>
@@ -61,7 +78,7 @@
           <h2>This is the app, running</h2>
           <p>The same example match is playing in it now. Open any page. When you see a spike, press <kbd>L</kbd> or the “I felt lag” button and it tells you what happened. In a game, the shortcut is <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd>.</p>
         </div>
-        <div class="window"><iframe src="./app.html" title="Route Optimizer with an example match" loading="lazy"></iframe></div>
+        <div class="window"><p class="wait">Starting the app…</p><iframe src="./app.html" title="Route Optimizer with an example match" loading="lazy"></iframe></div>
         <div class="mini">
           <iframe src="./app.html#mini" title="The mini window with an example match" loading="lazy" tabindex="-1"></iframe>
           <p>In a borderless game you can keep just this on top: your ping now, and the last minute.</p>
@@ -73,6 +90,23 @@
           <h2>It tells you when a relay is a waste of money</h2>
           <p>A relay is a small server you rent, so your game can take another road. It only changes the part past your provider. It can't fix Wi-Fi, a busy line or your provider's own network, so the app counts first.</p>
         </div>
+        <div class="roads">
+          <div class="view"><canvas aria-hidden="true"></canvas></div>
+          <div class="controls">
+            <fieldset>
+              <legend>Put the lag</legend>
+              <label><input type="radio" name="spot" value="home" /><span>In your Wi-Fi</span></label>
+              <label><input type="radio" name="spot" value="isp" /><span>At your provider</span></label>
+              <label><input type="radio" name="spot" value="far" checked /><span>Further out</span></label>
+            </fieldset>
+            <fieldset>
+              <legend>Send the packets</legend>
+              <label><input type="radio" name="road" value="direct" checked /><span>Straight there</span></label>
+              <label><input type="radio" name="road" value="relay" /><span>Through a relay</span></label>
+            </fieldset>
+            <p class="say" role="status"><b></b><span></span></p>
+          </div>
+        </div>
         <figure>
           <figcaption>What the app says about the example match</figcaption>
           <p class="said"><span id="fix-summary"></span> <span id="fix-relay" class="dim"></span></p>
@@ -82,6 +116,7 @@
       </section>
 
       <section class="download" id="download">
+        <canvas aria-hidden="true"></canvas>
         <div>
           <h2>Download the beta</h2>
           <p>Free, open source, for Windows 10 and 11. Until you set up a relay yourself, it only measures and changes nothing on your network.</p>
@@ -94,6 +129,16 @@
           <div><dt>WireGuard</dt><dd>Already have it? Setup leaves yours alone. If not, it downloads it from wireguard.com, checks the signature and installs it.</dd></div>
           <div><dt>No connection during setup?</dt><dd>Measuring works without WireGuard. Only a relay needs it.</dd></div>
         </dl>
+      </section>
+
+      <section class="questions">
+        <h2>Before you install</h2>
+        <h3>Will it lower my ping?</h3>
+        <p>Not by itself. It finds out what makes your game lag, so you fix the right thing. Only a relay changes your route, and only when the lag is past your provider.</p>
+        <h3>What does it send?</h3>
+        <p>No accounts, no analytics and no crash reports. Your measurements stay on your PC. <a href="./privacy.html">What it contacts, and how to delete its data</a>.</p>
+        <h3>What do I need?</h3>
+        <p>A Windows 10 or 11 PC. A relay also needs a small server that you rent, and you can decide on that later.</p>
       </section>
 
       <section class="tested">
@@ -111,6 +156,7 @@
 
     <footer>
       <span>MIT licence</span>
+      <a href="./privacy.html">Privacy</a>
       <a href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer">Source code</a>
       <a href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/blob/main/docs/METHODOLOGY.md">How it measures</a>
       <a href="https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/issues">Report a problem</a>

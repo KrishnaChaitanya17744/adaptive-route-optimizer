@@ -170,7 +170,8 @@ relay/       UDP echo server and probe agent that run on the VPS
 monitor/     baseline collector, log analysis, reports
 api/         local HTTP and event-stream API for the desktop app
 ui/          Electron and React desktop app
-site/        the website: the real app with an example match (Vite, TypeScript, WebGL)
+site/        the website: the real app with an example match (Vite, TypeScript, WebGL).
+             npm run build && npm test checks it in a real browser
 scripts/     prerequisites check, VPS setup, installer build
 docs/        architecture, methodology, setup, troubleshooting, manual tests, results
 ```

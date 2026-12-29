@@ -1,62 +1,84 @@
-// The picture behind the first three screens: every second of the example match is one dot.
-// It starts as a landscape (left to right two minutes, front to back two hours, height is ping), tilts up into a
-// map, then each dot flies to its place on the page: the ping line on top, and the row where its lag started.
+// Every second of the example match is one dot, and you fly over them: left to right is two minutes, height is ping,
+// and the lag stands up as mountains. Scrolling tilts it into a map, then each dot flies to its place on the page.
 import { example, momentAt, PLACES, SECONDS } from "./example";
+import { BG, createStage, createView, type V3, type View } from "./gl";
 
 const PER_ROW = 120;
 const ROWS = SECONDS / PER_ROW;
 const HALF_W = 31;
 const DEPTH = 0.95;
-const BG = [15 / 255, 15 / 255, 16 / 255];
+const AHEAD = 8; // rows pass under the camera before they come back on the horizon
+const FOV = 0.56;
 
 const height = (ms: number) => Math.max(0, ms - 26) ** 0.82 * 0.055;
-const place = (t: number): [number, number, number] => [
-  ((t % PER_ROW) / (PER_ROW - 1) - 0.5) * 2 * HALF_W,
-  height(example.n[t]),
-  -(ROWS - 1 - Math.floor(t / PER_ROW)) * DEPTH, // the newest two minutes are in front
-];
+const wrap = (v: number, n: number) => ((v % n) + n) % n;
 
 const COMMON = `#version 300 es
 precision highp float;
-uniform mat4 uView; uniform float uRise, uFold, uTop;
+uniform mat4 uView; uniform float uRise, uFold, uTop, uFlow, uShift, uTime;
+uniform vec3 uRings[3]; uniform vec2 uPointer;
 const vec3 TEAL = vec3(.235,.812,.741), AMBER = vec3(.953,.665,.216), BG = vec3(${BG.map((v) => v.toFixed(4)).join(",")});
 float grow(float t) { return smoothstep(t, t + .35, uRise * 1.35) * (1. - uFold); }
-float haze(float w) { return mix(1. - smoothstep(26., 84., w), 1., uTop); }
+float haze(float w) { return mix(1. - smoothstep(30., 76., w), 1., uTop); }
+float zOf(float row) { return uShift - mod(${ROWS - 1}. - row - uFlow, ${ROWS}.) * ${DEPTH}; }
+float ring(vec2 p) {
+  float s = 0.;
+  for (int i = 0; i < 3; i++) {
+    float age = uRings[i].z; if (age < 0.) continue;
+    float d = distance(p, uRings[i].xy) - age * 17.;
+    s += exp(-d * d * .3) * exp(-age * 1.15);
+  }
+  return s * (1. - uTop);
+}
+float torch(vec2 p) { vec2 d = p - uPointer; return exp(-dot(d, d) / 26.) * (1. - uTop); }
 `;
 
 const RIDGE_V = `${COMMON}
 layout(location=0) in vec3 aPos; layout(location=1) in float aLag; layout(location=2) in float aT; layout(location=3) in float aTop;
-out float vLag, vTop, vHaze, vH;
+out float vLag, vTop, vHaze, vH, vT, vRow, vLit;
 void main() {
-  vec3 p = aPos; p.y = p.y * grow(aT) * aTop - (1. - aTop) * .6;
+  vec3 p = vec3(aPos.xy, zOf(aPos.z)); float r = ring(p.xz);
+  p.y = (p.y * grow(aT) + r * 1.5) * aTop - (1. - aTop) * .6;
   gl_Position = uView * vec4(p, 1.);
-  vLag = aLag; vTop = aTop; vHaze = haze(gl_Position.w); vH = p.y;
+  vLag = aLag; vTop = aTop; vHaze = haze(gl_Position.w); vH = p.y; vT = aT; vRow = aPos.z; vLit = r * 1.4 + torch(p.xz) * .55;
 }`;
 const RIDGE_F = `${COMMON}
-in float vLag, vTop, vHaze, vH; uniform float uLine, uFlat; out vec4 o;
+in float vLag, vTop, vHaze, vH, vT, vRow, vLit; uniform float uLine, uFlat; out vec4 o;
 void main() {
   vec3 tint = mix(TEAL, AMBER, vLag);
   float fade = vHaze * (1. - uFlat);
-  if (uLine > .5) { o = vec4(tint * fade * mix(.26, .75, vLag), 0.); return; }
-  o = vec4(mix(BG, tint, clamp(vH, 0., 4.) * .075 * vTop * fade), 1.);
+  if (uLine > .5) {
+    // packets running along each line, brighter at the front
+    float seed = fract(sin(vRow * 91.17) * 437.5);
+    float behind = fract(uTime * (.05 + .06 * seed) + seed - vT);
+    float packet = pow(1. - behind, 60.) * step(.35, fract(seed * 7.)) * (1. - uTop);
+    vec3 c = tint * mix(.27, .8, vLag) + mix(tint, vec3(1.), .55) * packet * 1.3 + tint * vLit;
+    o = vec4(c * fade, 0.); return;
+  }
+  float glow = min(clamp(vH, 0., 5.) * (.045 + .03 * vLag), .24) * vTop;
+  o = vec4(mix(BG, tint, (glow + vLit * .05 * vTop) * fade), 1.);
 }`;
 
 const DOT_V = `${COMMON}
 layout(location=0) in vec3 aPos; layout(location=1) in float aLag; layout(location=2) in float aT; layout(location=3) in vec2 aEnd;
 layout(location=4) in float aSeed;
-uniform float uSort, uPx; out float vLag, vA;
+uniform float uSort, uPx, uAspect; out float vLag, vA;
 void main() {
-  vec3 p = aPos; p.y *= grow(aT);
+  vec3 p = vec3(aPos.xy, zOf(aPos.z)); float r = ring(p.xz);
+  p.y = p.y * grow(aT) + r * 1.5;
   vec4 c = uView * vec4(p, 1.); vec3 q = c.xyz / c.w;
-  float k = smoothstep(aSeed * .5, aSeed * .5 + .5, uSort);
-  q.xy = mix(q.xy, aEnd, k) + vec2(0., sin(3.14159 * k) * .09 * (aSeed - .3));
-  float near = uPx * (2.6 + aLag * 1.5) * 24. / c.w;
-  float size = mix(mix(near, uPx * mix(2.4, 4.2, aLag), uTop), uPx * mix(1.9, 3.8, aLag), k);
+  float k = smoothstep(aSeed * .5, aSeed * .5 + .5, uSort), mid = sin(3.14159 * k);
+  float turn = aSeed * 19. + k * 5.;
+  // on the way the dots swirl, and some pass close by
+  q.xy = mix(q.xy, aEnd, k) + mid * vec2(sin(turn) / uAspect, cos(turn)) * (.12 + .3 * fract(aSeed * 13.));
+  float close = 1. + mid * 3.5 * pow(fract(aSeed * 29.), 3.);
+  float near = uPx * (2.6 + aLag * 1.6 + r * 3.) * 24. / c.w;
+  float size = mix(mix(near, uPx * mix(2.4, 4.2, aLag), uTop), uPx * mix(1.9, 3.8, aLag), k) * close;
   gl_Position = vec4(q.xy, mix(q.z - .0006, 0., k), 1.);
-  gl_PointSize = clamp(size, uPx * 1.2, uPx * 8.);
+  gl_PointSize = clamp(size, uPx * 1.2, uPx * 14.);
   vLag = aLag;
   float calm = mix(haze(c.w) * .8, .5, max(uTop, k));
-  vA = mix(calm, mix(max(haze(c.w), .25), 1., max(uTop, k)), aLag);
+  vA = mix(calm, mix(max(haze(c.w), .0), 1., max(uTop, k)), aLag) / mix(1., close, .5);
 }`;
 const DOT_F = `${COMMON}
 in float vLag, vA; out vec4 o;
@@ -65,66 +87,29 @@ void main() {
   o = vec4(mix(TEAL, AMBER, vLag) * a, a);
 }`;
 
-type Mat = Float32Array;
-type V3 = [number, number, number];
-
-function viewMatrix(eye: V3, look: V3, fov: number, aspect: number, shift: [number, number]): Mat {
-  const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const unit = (a: V3): V3 => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; };
-  const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const z = unit(sub(eye, look)), x = unit(cross([0, 1, 0], z)), y = cross(z, x);
-  const f = 1 / Math.tan(fov / 2), near = 1, far = 500; // a narrow screen looks at the map from about 270 away
-  const rows = [
-    [...x, -dot(x, eye)].map((v) => (v * f) / aspect),
-    [...y, -dot(y, eye)].map((v) => v * f),
-    [...z, -dot(z, eye)],
-  ];
-  const w = rows[2].map((v) => -v);
-  const m = new Float32Array(16);
-  for (let c = 0; c < 4; c++) {
-    m[c * 4] = rows[0][c] + shift[0] * w[c];
-    m[c * 4 + 1] = rows[1][c] + shift[1] * w[c];
-    m[c * 4 + 2] = ((far + near) / (near - far)) * rows[2][c] + (c === 3 ? (2 * far * near) / (near - far) : 0);
-    m[c * 4 + 3] = w[c];
-  }
-  return m;
-}
-
 export interface Look {
-  tilt: number; // 0 landscape, 1 seen from above
+  tilt: number; // 0 flying over it, 1 seen from above
   sort: number; // 0 in the landscape, 1 in the rows on the page
   rise: number;
+  flow: number; // how many rows it has moved
+  time: number;
   sway: [number, number];
 }
 
-export function createField(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
-  if (!gl) return null;
+/** `calm` leaves the lag out: the same two hours as a quiet sea. */
+export function createField(canvas: HTMLCanvasElement, calm = false) {
+  const stage = createStage(canvas);
+  if (!stage) return null;
+  const { gl } = stage;
+  const ridge = stage.program(RIDGE_V, RIDGE_F);
+  const dots = stage.program(DOT_V, DOT_F);
 
-  const program = (v: string, f: string) => {
-    const p = gl.createProgram()!;
-    for (const [type, text] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, text);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
-      gl.attachShader(p, s);
-    }
-    gl.linkProgram(p);
-    return { p, at: (n: string) => gl.getUniformLocation(p, n) };
-  };
-  const ridge = program(RIDGE_V, RIDGE_F);
-  const dots = program(DOT_V, DOT_F);
-
-  const attribute = (index: number, size: number, data: Float32Array, usage: number = gl.STATIC_DRAW) => {
-    const b = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, b);
-    gl.bufferData(gl.ARRAY_BUFFER, data, usage);
-    gl.enableVertexAttribArray(index);
-    gl.vertexAttribPointer(index, size, gl.FLOAT, false, 0, 0);
-    return b;
-  };
+  const late = (t: number) => !calm && !!momentAt[t];
+  const place = (t: number): V3 => [
+    ((t % PER_ROW) / (PER_ROW - 1) - 0.5) * 2 * HALF_W,
+    height(calm ? Math.min(example.n[t], 40) * 1.12 : example.n[t]),
+    Math.floor(t / PER_ROW),
+  ];
   const sweep = (t: number) => (t % PER_ROW) / PER_ROW;
 
   // ridges: for each second a point on the line and one on the ground below it
@@ -132,10 +117,9 @@ export function createField(canvas: HTMLCanvasElement) {
   gl.bindVertexArray(ridgeVao);
   const pos: number[] = [], lag: number[] = [], when: number[] = [], top: number[] = [], fill: number[] = [], line: number[] = [];
   for (let t = 0; t < SECONDS; t++) {
-    const p = place(t);
     for (const up of [1, 0]) {
-      pos.push(...p);
-      lag.push(momentAt[t] ? 1 : 0);
+      pos.push(...place(t));
+      lag.push(late(t) ? 1 : 0);
       when.push(sweep(t));
       top.push(up);
     }
@@ -144,41 +128,33 @@ export function createField(canvas: HTMLCanvasElement) {
     fill.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
     line.push(a, a + 2);
   }
-  attribute(0, 3, new Float32Array(pos));
-  attribute(1, 1, new Float32Array(lag));
-  attribute(2, 1, new Float32Array(when));
-  attribute(3, 1, new Float32Array(top));
-  const index = gl.createBuffer();
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
+  [pos, lag, when, top].forEach((data, i) => stage.attribute(i, i ? 1 : 3, new Float32Array(data)));
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array([...fill, ...line]), gl.STATIC_DRAW);
 
   // dots: all of them for the ping line, and the lagging ones once more for the rows
   const all = Array.from({ length: SECONDS }, (_, t) => t);
-  const late = all.filter((t) => momentAt[t]);
-  const dotSeconds = [...all, ...late];
+  const dotSeconds = [...all, ...all.filter(late)];
   const dotVao = gl.createVertexArray();
   gl.bindVertexArray(dotVao);
-  attribute(0, 3, new Float32Array(dotSeconds.flatMap(place)));
-  attribute(1, 1, new Float32Array(dotSeconds.map((t) => (momentAt[t] ? 1 : 0))));
-  attribute(2, 1, new Float32Array(dotSeconds.map(sweep)));
-  attribute(4, 1, new Float32Array(dotSeconds.map((t) => 0.6 * (t / SECONDS) + 0.4 * Math.abs(Math.sin(t * 91.7)))));
+  stage.attribute(0, 3, new Float32Array(dotSeconds.flatMap(place)));
+  stage.attribute(1, 1, new Float32Array(dotSeconds.map((t) => (late(t) ? 1 : 0))));
+  stage.attribute(2, 1, new Float32Array(dotSeconds.map(sweep)));
+  const seeds = dotSeconds.map((t) => 0.6 * (t / SECONDS) + 0.4 * Math.abs(Math.sin(t * 91.7)));
+  stage.attribute(4, 1, new Float32Array(seeds));
   const ends = new Float32Array(dotSeconds.length * 2);
-  const endBuffer = attribute(3, 2, ends, gl.DYNAMIC_DRAW);
+  const endBuffer = stage.attribute(3, 2, ends, gl.DYNAMIC_DRAW);
 
-  gl.enable(gl.DEPTH_TEST);
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gl.clearColor(BG[0], BG[1], BG[2], 1);
-
-  let w = 1, h = 1, dpr = 1, matrix: Mat = new Float32Array(16);
+  let view: View = createView({ eye: [0, 9, 30], look: [0, 0, 0], fov: FOV }, 1, 1);
+  let flow = 0, shift = 0, now = 0, nextRing = 0;
+  const rings = [0, 1, 2].map(() => ({ x: 0, z: 0, at: -99 }));
+  let pointer: [number, number] = [999, 999];
 
   /** Where the dots land: measured from the empty boxes on the page. */
-  function layout(strip: HTMLElement, rows: HTMLElement[]) {
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    w = canvas.clientWidth || 1;
-    h = canvas.clientHeight || 1;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+  function layout(strip?: HTMLElement, rows: HTMLElement[] = []) {
+    stage!.resize();
+    if (!strip) return;
+    const { w, h } = stage!;
     const origin = canvas.getBoundingClientRect();
     const boxes = [strip, ...rows].map((el) => el.getBoundingClientRect());
     const highest = Math.max(...example.n);
@@ -189,76 +165,106 @@ export function createField(canvas: HTMLCanvasElement) {
       ends[i * 2] = (x / w) * 2 - 1;
       ends[i * 2 + 1] = 1 - (y / h) * 2;
     });
-    gl!.bindBuffer(gl!.ARRAY_BUFFER, endBuffer);
-    gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, ends);
+    gl.bindBuffer(gl.ARRAY_BUFFER, endBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, ends);
   }
 
-  function draw({ tilt, sort, rise, sway }: Look) {
-    const g = gl!;
+  function camera({ tilt, sway, time }: Look) {
+    const { w, h } = stage!;
     const narrow = w < 860;
+    const free = 1 - tilt;
     const mix = (a: number, b: number) => a + (b - a) * tilt;
-    const mid = -((ROWS - 1) * DEPTH) / 2;
-    const pitch = mix(0.27, 1.55) + sway[1] * 0.02 * (1 - tilt);
-    const yaw = (mix(narrow ? 0.12 : 0.2, 0) + sway[0] * 0.05) * (1 - tilt);
-    const fov = 0.56;
+    const pitch = mix(calm ? 0.2 : 0.25, 1.55) + (sway[1] * 0.045 + Math.sin(time * 0.21) * 0.02) * free;
+    // it swings around while it tilts, so the turn is felt
+    const yaw = mix(narrow ? 0.1 : 0.16, 0) + (sway[0] * 0.13 + Math.sin(time * 0.16) * 0.07) * free + Math.sin(tilt * Math.PI) * 0.75;
     // from above, the whole map has to fit: beside the text on a wide screen, below it on a narrow one
-    const need = narrow ? HALF_W / (Math.tan(fov / 2) * (w / h) * 0.92) : Math.max(HALF_W / (Math.tan(fov / 2) * (w / h) * 0.6), 30 / (Math.tan(fov / 2) * 0.8));
-    const far = mix(narrow ? 40 : 34, need);
-    const look: V3 = [mix(narrow ? 2 : 0, 0), mix(narrow ? 3 : 2.6, 0), mix(-10, mid)];
+    const tan = Math.tan(FOV / 2);
+    const need = narrow ? HALF_W / (tan * (w / h) * 0.92) : Math.max(HALF_W / (tan * (w / h) * 0.6), 30 / (tan * 0.8));
+    const away = mix(narrow ? 40 : 34, need);
+    const look: V3 = [mix(narrow ? 2 : 0, 0), mix(narrow ? 3 : 2.6, 0), mix(-10, (-(ROWS - 1) * DEPTH) / 2)];
     const eye: V3 = [
-      look[0] + Math.sin(yaw) * Math.cos(pitch) * far,
-      look[1] + Math.sin(pitch) * far,
-      look[2] + Math.cos(yaw) * Math.cos(pitch) * far,
+      look[0] + Math.sin(yaw) * Math.cos(pitch) * away,
+      look[1] + Math.sin(pitch) * away,
+      look[2] + Math.cos(yaw) * Math.cos(pitch) * away,
     ];
-    matrix = viewMatrix(eye, look, fov, w / h, [mix(0, narrow ? 0 : 0.36), mix(narrow ? -0.42 : -0.36, narrow ? -0.32 : 0)]);
+    const roll = (sway[0] * -0.025 + Math.sin(time * 0.16 + 0.8) * 0.018) * free;
+    const low = calm ? -0.1 : narrow ? -0.42 : -0.36;
+    view = createView({ eye, look, fov: FOV, roll, shift: [mix(0, narrow ? 0 : 0.36), mix(low, narrow ? -0.32 : 0)] }, w, h);
+  }
 
-    g.viewport(0, 0, canvas.width, canvas.height);
-    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+  function draw(look: Look) {
+    const { tilt, sort, rise, time } = look;
+    [flow, now] = [look.flow, time];
+    shift = AHEAD * (1 - tilt);
+    camera(look);
+    stage!.begin();
     const fold = Math.min(1, sort * 2.5);
+    const shared = {
+      uView: view.m,
+      uRise: rise,
+      uTop: tilt,
+      uFlow: flow,
+      uShift: shift,
+      uTime: time,
+      uPointer: pointer,
+      uRings: rings.flatMap((r) => [r.x, r.z, time - r.at < 5 ? time - r.at : -1]),
+    };
     if (sort < 0.4) {
-      g.useProgram(ridge.p);
-      g.uniformMatrix4fv(ridge.at("uView"), false, matrix);
-      g.uniform1f(ridge.at("uRise"), rise);
-      g.uniform1f(ridge.at("uFold"), fold);
-      g.uniform1f(ridge.at("uTop"), tilt);
-      g.uniform1f(ridge.at("uFlat"), Math.max(tilt * 0.6, fold));
-      g.bindVertexArray(ridgeVao);
-      g.enable(g.POLYGON_OFFSET_FILL);
-      g.polygonOffset(1, 1);
-      g.uniform1f(ridge.at("uLine"), 0);
-      g.drawElements(g.TRIANGLES, fill.length, g.UNSIGNED_INT, 0);
-      g.disable(g.POLYGON_OFFSET_FILL);
-      g.uniform1f(ridge.at("uLine"), 1);
-      g.drawElements(g.LINES, line.length, g.UNSIGNED_INT, fill.length * 4);
+      ridge.use({ ...shared, uFold: fold, uFlat: Math.max(tilt * 0.6, fold), uLine: 0 });
+      gl.bindVertexArray(ridgeVao);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1, 1);
+      gl.drawElements(gl.TRIANGLES, fill.length, gl.UNSIGNED_INT, 0);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      ridge.use({ uLine: 1 });
+      gl.drawElements(gl.LINES, line.length, gl.UNSIGNED_INT, fill.length * 4);
     }
-    g.useProgram(dots.p);
-    g.uniformMatrix4fv(dots.at("uView"), false, matrix);
-    g.uniform1f(dots.at("uRise"), rise);
-    g.uniform1f(dots.at("uFold"), 0);
-    g.uniform1f(dots.at("uSort"), sort);
-    g.uniform1f(dots.at("uTop"), tilt);
-    g.uniform1f(dots.at("uPx"), dpr);
-    g.bindVertexArray(dotVao);
-    g.depthMask(false);
-    g.drawArrays(g.POINTS, 0, dotSeconds.length);
-    g.depthMask(true);
+    dots.use({ ...shared, uFold: 0, uSort: sort, uPx: stage!.dpr, uAspect: stage!.w / stage!.h });
+    gl.bindVertexArray(dotVao);
+    gl.depthMask(false);
+    gl.drawArrays(gl.POINTS, 0, dotSeconds.length);
+    gl.depthMask(true);
+    stage!.end(0.95 - 0.5 * Math.max(tilt, fold));
   }
 
-  /** The dot nearest to a point on the page, while they stand in the landscape or the map. */
+  function where(t: number, share = 1) {
+    const [x, y, row] = place(t);
+    return view.project([x, y * share, shift - wrap(ROWS - 1 - row - flow, ROWS) * DEPTH]);
+  }
+
+  /** The second nearest to a point on the page, while they stand in the landscape or the map. */
   function pick(px: number, py: number) {
-    let best = -1, near = 30 ** 2, sx = 0, sy = 0;
+    let best = -1, near = 30 ** 2;
+    let front = Infinity; // the closest mountain whose face you are on
     for (let t = 0; t < SECONDS; t++) {
-      const [x, y, z] = place(t);
-      const m = matrix;
-      const cw = m[3] * x + m[7] * y + m[11] * z + m[15];
-      const qx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / cw * 0.5 + 0.5) * w;
-      const qy = (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw * 0.5) * h;
-      // prefer lag, which is what people aim for, and what stands in front
-      const far = (qx - px) ** 2 + (qy - py) ** 2 - (momentAt[t] ? 160 : 0) + cw * 5;
-      if (far < near) [near, best, sx, sy] = [far, t, qx, qy];
+      if (!momentAt[t]) continue;
+      const top = where(t);
+      const step = Math.abs(where(t % PER_ROW ? t - 1 : t + 1).x - top.x);
+      if (top.far < 4 || top.far > front || Math.abs(top.x - px) > step * 0.6 || py < top.y - 4) continue;
+      if (py < where(t, 0).y) [front, best] = [top.far, t];
     }
-    return best < 0 ? null : { t: best, x: sx, y: sy };
+    if (best >= 0) return best;
+    for (let t = 0; t < SECONDS; t++) {
+      const { x, y, far } = where(t);
+      if (far < 4) continue;
+      // prefer lag, which is what people aim for, and what stands in front
+      const d = (x - px) ** 2 + (y - py) ** 2 - (momentAt[t] ? 160 : 0) + far * 5;
+      if (d < near) [near, best] = [d, t];
+    }
+    return best;
   }
 
-  return { layout, draw, pick };
+  /** Light under the pointer. */
+  function point(px: number, py: number) {
+    pointer = view.ground(px, py) ?? [999, 999];
+  }
+  /** A ring runs over the landscape from where you tap. */
+  function ping(px: number, py: number) {
+    const g = view.ground(px, py);
+    if (!g) return;
+    rings[nextRing] = { x: g[0], z: g[1], at: now };
+    nextRing = (nextRing + 1) % rings.length;
+  }
+
+  return { layout, draw, pick, where, point, ping };
 }
