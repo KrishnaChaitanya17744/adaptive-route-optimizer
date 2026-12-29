@@ -46,7 +46,7 @@ await test("the first dots move, and the pause button stops them", desktop, asyn
 
 await test("the example adds up", still, async (page) => {
   await page.goto(url);
-  const counts = await page.locator(".place .name span").allInnerTexts();
+  const counts = await page.locator(".place .name span").allTextContents();
   const total = Number(await page.locator("#moments").textContent());
   assert.equal(counts.reduce((s, n) => s + Number(n), 0), total);
   assert.ok(total > 0);
