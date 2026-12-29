@@ -180,7 +180,7 @@ table.targets { width: 100%; border-collapse: collapse; }
 
 /* ---------- controls ---------- */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; flex: none;
   height: 36px; padding: 0 16px; border-radius: var(--r-control); cursor: pointer;
   border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font-weight: 500;
   box-shadow: var(--shadow), var(--highlight);

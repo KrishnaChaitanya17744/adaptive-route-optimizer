@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import { Heatmap } from "../components/Heatmap";
-import { CopyReport, METHOD_WORDS, PageHead, ms, pct, timeAgo } from "../components/ui";
+import { CopyReport, METHOD_WORDS, PageHead, count, ms, pct, timeAgo } from "../components/ui";
 import type { BackendEvent, Report } from "../types";
 
 const ACTION_WORDS: Record<string, string> = {
@@ -191,7 +191,7 @@ function SessionReport() {
           {file ? `${dayLabel(fileDay(file)! + "T12:00:00")} on the direct path` : "Today on the direct path"}
         </h2>
         <span className="report-tools">
-          <span className="meta">{rep.cycles} cycles</span>
+          <span className="meta">{count(rep.cycles, "cycle")}</span>
           {picker}
           <CopyReport key={file + rep.cycles} text={text} />
         </span>
