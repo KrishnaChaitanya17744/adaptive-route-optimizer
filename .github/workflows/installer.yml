@@ -90,6 +90,10 @@ jobs:
       - run: |
           mv setup/*.exe Adaptive-Route-Optimizer-Setup.exe
           sha256sum Adaptive-Route-Optimizer-Setup.exe | tee SHA256.txt
-          gh release create "$GITHUB_REF_NAME" Adaptive-Route-Optimizer-Setup.exe SHA256.txt --title "$GITHUB_REF_NAME" --notes-file code/docs/release-notes.md --repo "$GITHUB_REPOSITORY"
+          # the release is already there when someone made the tag on GitHub's release page
+          gh release view "$GITHUB_REF_NAME" >/dev/null || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes ""
+          gh release upload "$GITHUB_REF_NAME" Adaptive-Route-Optimizer-Setup.exe SHA256.txt --clobber
+          gh release edit "$GITHUB_REF_NAME" --notes-file code/docs/release-notes.md
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
