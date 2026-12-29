@@ -65,6 +65,7 @@ await test("without 3D the words are all still there", still, async (page) => {
   await page.addInitScript(() => (HTMLCanvasElement.prototype.getContext = () => null));
   await page.goto(url);
   await page.waitForSelector(".journey.plain");
+  for (const panel of await page.locator(".panel").all()) await panel.waitFor({ timeout: 5000 });
   assert.equal(await page.locator(".panel:visible").count(), 6);
 }, /could not start/);
 
