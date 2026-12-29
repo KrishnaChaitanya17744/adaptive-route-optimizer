@@ -30,6 +30,9 @@ async function run() {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "aro-test-"));
   const root = path.join(__dirname, "..");
 
+  // Some networks, GitHub's among them, block ping. The tests that need replies are skipped there, and say so.
+  const ping = /TTL=/i.test(cp.spawnSync("ping", ["-n", "2", "1.1.1.1"], { encoding: "utf8" }).stdout ?? "");
+
   // Something else owns the usual port: the app has to cope.
   const squatter = net.createServer().on("error", () => {});
   squatter.listen(47110, "127.0.0.1");
@@ -96,7 +99,7 @@ async function run() {
         JSON.stringify({ alerts: false, probe: { cycle_interval_s: 5 } }),
       );
       const app = cp.spawn(require("electron"), ["-r", __filename, root], {
-        env: { ...process.env, ARO_HOME: home, ARO_TEST: scenario, ARO_TEST_OUT: out },
+        env: { ...process.env, ARO_HOME: home, ARO_TEST: scenario, ARO_TEST_OUT: out, ARO_TEST_PING: ping ? "1" : "" },
         stdio: "inherit",
       });
       app.on("exit", resolve);
@@ -194,6 +197,8 @@ function drive() {
       await shot(`failed-${failed}`).catch(() => {});
     }
   };
+  const pingTest = (name, fn) =>
+    process.env.ARO_TEST_PING ? test(name, fn) : console.log(`skip  ${name} (this network blocks ping)`);
   const is = (cond, msg) => {
     if (!cond) throw new Error(msg);
   };
@@ -316,7 +321,7 @@ function drive() {
         await sleep(300);
         await shot("checks-udp");
       });
-      await test("every stop on the way", async () => {
+      await pingTest("every stop on the way", async () => {
         await press("Trace the route");
         const rows = await until("the stops", () => js(`document.querySelectorAll(".way-stop").length`), 30000);
         const t = await text();
@@ -325,7 +330,7 @@ function drive() {
         await sleep(300);
         await shot("checks-route");
       });
-      await test("test a change measures, compares and starts over", async () => {
+      await pingTest("test a change measures, compares and starts over", async () => {
         const name = (v) =>
           js(`(() => { const i = document.querySelector(".checks-page form input");
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${JSON.stringify(v)}); i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
@@ -368,7 +373,7 @@ function drive() {
         await protect([]);
         await until("it to close again", () => !minis().length, 25000);
       });
-      await test("lag watch: start, mark, stop", async () => {
+      await pingTest("lag watch: start, mark, stop", async () => {
         await press("Lag watch", `document.querySelector(".rail")`);
         await press("Start watching now");
         await until("live numbers", () => js(`/\\d/.test(document.querySelector(".live-ms")?.innerText ?? "")`), 20000);

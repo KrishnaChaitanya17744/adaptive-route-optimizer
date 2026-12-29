@@ -127,6 +127,8 @@ async function waitForHealth(ms = 20000) {
 }
 
 async function shutdownBackend() {
+  const running = child;
+  child = null; // tells its exit handler that this is on purpose
   try {
     await fetch(`${base}/api/shutdown`, {
       method: "POST",
@@ -137,8 +139,6 @@ async function shutdownBackend() {
     /* already gone */
   }
   // it saves the running lag watch before it ends, so give it a moment
-  const running = child;
-  child = null;
   for (let i = 0; i < 24 && (running ? running.exitCode === null : await health()); i++)
     await new Promise((r) => setTimeout(r, 250));
   if (running?.exitCode === null) running.kill();
@@ -165,7 +165,7 @@ async function startBackend() {
   started.on("exit", (code) => {
     if (child !== started) return; // stopped on purpose
     child = null;
-    if (quitting || elevated) return;
+    if (quitting) return;
     const now = Date.now();
     failures = [...failures.filter((t) => now - t < 120_000), now];
     if (failures.length >= 5) {
@@ -200,7 +200,7 @@ async function restartElevated() {
   const inner = `${envPrefix}Set-Location ${psQuote(cwd)}; & ${psQuote(file)} ${fullArgs.map(psQuote).join(" ")}`;
   const outer = `Start-Process powershell -Verb RunAs -WindowStyle Hidden -ArgumentList '-NoProfile','-Command',${psQuote(inner)}`;
   await shutdownBackend();
-  elevated = true; // stops the exit handler from respawning a normal backend while UAC is open
+  elevated = true;
   sendState("starting");
   return new Promise((resolve) => {
     execFile("powershell", ["-NoProfile", "-Command", outer], async (err) => {
