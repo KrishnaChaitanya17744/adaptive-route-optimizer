@@ -8,6 +8,8 @@ The second public beta of Adaptive Route Optimizer, for Windows 10 and 11.
 
 **Tested:** Setup on a clean Windows PC, with and without WireGuard, and timing a real home connection.
 
-**Not proven yet:** a relay on a real server, and a long session during a real match. The app won't lower your ping by itself; it finds out what makes your game lag.
+**Relay:** the server's setup now passes on real Ubuntu 22.04 and 24.04 machines. That found and fixed one fault: on 24.04 the server wasn't allowed to ping.
+
+**Not proven yet:** the relay from a Windows PC, and a long session during a real match. The app won't lower your ping by itself; it finds out what makes your game lag.
 
 Something wrong? Please [open an issue](https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/issues).

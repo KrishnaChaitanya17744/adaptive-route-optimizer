@@ -6,7 +6,7 @@
 
 A Windows desktop app that times your router, your internet provider and the internet while you play, shows where each
 lag spike started, and tells you whether a relay server could fix it. It can also steer just that app's traffic through
-your own WireGuard relay; that part is built, but [not yet proven on a real server](#status).
+your own WireGuard relay; that part is built, but [not yet proven from a Windows PC in a real game](#status).
 
 It works for anything that needs a steady connection: competitive games, video calls, remote desktop, trading terminals.
 There are no game-specific hacks, and it never reads or changes game memory or packets.
@@ -96,7 +96,8 @@ is often true, the app says so. That is a correct result, not a failure.
 | Direct-path measurement, logging, analysis | Working, tested |
 | Lag watch, checks, heatmap, tray ping | Working on a real connection; **not yet used in a real match** |
 | Decision engine, session gate, fallback | Working; covered by unit tests with labelled mocks |
-| Tunnel control, split routing | Built and unit-tested; **not yet run against a real server** |
+| The relay server's setup | Working: [tested](.github/workflows/relay.yml) on real Ubuntu 22.04 and 24.04 machines, with traffic through the relay and after a restart |
+| Tunnel control, split routing on Windows | Built and unit-tested; **not yet run against a real server** |
 | Relay against direct comparison | **Waiting for a server**. No results are claimed yet |
 | Finding an app's servers | TCP works; UDP through `pktmon` is built, **not yet run during a real match** |
 | Finding installed games | Riot and Xbox checked on a real PC; Steam and Epic on sample files; GOG and Ubisoft **not yet tested** |

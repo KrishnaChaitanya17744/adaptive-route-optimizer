@@ -22,6 +22,13 @@ against the tool's measurements.
 
 5+ matches (T7). Table: match, time, in-game ping, game anchor p50 and p95, difference.
 
+## The server's side of the relay (2026-12-30, GitHub's Ubuntu 22.04 and 24.04 machines)
+
+`scripts/vps_setup.sh` ran for real, with another Linux network as the PC. The tunnel, UDP echo, probe agent, internet access and
+a big download worked, also after the services and firewall were restarted; the PC's side came back by itself in 17 s.
+It found one fault, now fixed: on Ubuntu 24.04 the probe agent wasn't allowed to ping.
+This says nothing about whether a relay helps a game, or about the Windows side.
+
 ## Relay vs direct, *pending a VPS*
 
 A week in Suggest mode (T13). Per target and network: direct vs relay p50 / p95 / jitter / loss, how many switches
