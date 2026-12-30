@@ -66,7 +66,11 @@ fi
 echo "    interface $IFACE, public IP $PUBLIC_IP"
 
 step "IP forwarding (persistent, idempotent)"
-echo "net.ipv4.ip_forward=1" > /etc/sysctl.d/99-aro-wireguard.conf
+cat > /etc/sysctl.d/99-aro-wireguard.conf <<EOF
+net.ipv4.ip_forward=1
+# lets the probe agent ping without root; Ubuntu 24.04 servers don't allow it by themselves
+net.ipv4.ping_group_range=0 2147483647
+EOF
 sysctl -q --system
 
 step "WireGuard config"

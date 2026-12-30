@@ -101,6 +101,14 @@ sysctl -qw net.ipv4.ip_forward=0
 sysctl -q --system
 netfilter-persistent start > /dev/null 2>&1
 systemctl start wg-quick@wg0 aro-echo aro-agent
-sleep 2
+# WireGuard on the PC takes about 15 seconds to notice that the server has forgotten it
+pc "$PY" - <<'P' || bad "the tunnel doesn't come back by itself"
+import time
+from telemetry import probes
+start = time.monotonic()
+while not any(x is not None for x in probes.udp_echo_series("10.8.0.1", 51821, count=5)[0]):
+    assert time.monotonic() - start < 60, "no answer for a minute"
+print(f"      the tunnel is back after {time.monotonic() - start:.0f} s")
+P
 try_everything "after a restart"
 echo PASSED
