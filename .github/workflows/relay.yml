@@ -1,0 +1,27 @@
+name: relay
+
+# Sets up the relay on real Ubuntu servers and sends traffic through it.
+on:
+  push:
+    branches: [main, main-o31k1r]
+    paths: ["scripts/*vps_setup.sh", "relay/**", "tunnel/wgconf.py", "telemetry/probes.py", ".github/workflows/relay.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m venv /tmp/v && /tmp/v/bin/pip install -q -r requirements.txt
+      - run: sudo bash scripts/test_vps_setup.sh /tmp/v/bin/python
