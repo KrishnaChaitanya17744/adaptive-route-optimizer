@@ -18,7 +18,7 @@ _The pictures below are from a real PC, taken before the app got its new look._
 <sub>Every screenshot is the real app on a real, unsteady Wi-Fi connection. No numbers are staged.</sub>
 
 
-**[Website](https://krishnachaitanya17744.github.io/adaptive-route-optimizer/)** · **[Download the beta](https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/releases/latest)** (Windows 10 and 11)
+**[Website](https://krishnachaitanya17744.github.io/adaptive-route-optimizer/)** · **[Download the beta](https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/releases/latest)** (Windows 10 and 11) · [What changed](CHANGELOG.md)
 
 ## Why another one
 
