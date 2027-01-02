@@ -58,7 +58,7 @@ from monitor import heatmap as heatmap_mod, log_analysis, report as report_mod
 from telemetry.stats import percentile
 from tunnel import tunnel_manager
 
-VERSION = "1.0.0"
+VERSION = "1.0.0-beta.3"  # the same as in ui/package.json
 SETTINGS_EDITABLE = {"mode", "active_profile", "routing_mode", "protected_processes", "alerts", "lag_watch",
                      "tray_ping", "ignored_games",
                      "probe", "engine"}
@@ -392,7 +392,7 @@ def make_handler(api, token, port_ref):
 
         def _cors(self):
             """Lets a page read the answer. The UI's origin is "null" (file://), which any page can have too,
-            so the token decides: without it other websites can't even tell that the app is running."""
+            so the token decides: without it a page can read nothing, not even which program answers here."""
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
@@ -546,4 +546,3 @@ def serve(service, port, token, discovery=None, ready=None):
         httpd.serve_forever(poll_interval=0.5)
     finally:
         httpd.server_close()
-

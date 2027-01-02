@@ -1,3 +1,4 @@
+import { version } from "../../package.json";
 import { useEffect, useState } from "react";
 import { api, type MiniState } from "../api";
 import { Button, Notice, PageHead, Segmented } from "../components/ui";
@@ -275,6 +276,12 @@ export function Settings({ status, refresh }: { status: Status | null; refresh: 
               <Button onClick={() => window.aro?.openPath("logs")}>Open logs folder</Button>
             </div>
           )}
+          <div className="row">
+            <div className="row-text">
+              <span className="row-title">Version</span>
+              <span className="help">{version}</span>
+            </div>
+          </div>
           {mini && (
             <label className="row">
               <span className="row-text">

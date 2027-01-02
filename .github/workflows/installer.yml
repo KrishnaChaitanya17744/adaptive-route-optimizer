@@ -17,6 +17,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      # a release must carry the version the app shows
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          $version = (Get-Content ui/package.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "the tag is $env:GITHUB_REF_NAME, but the app says $version" }
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"

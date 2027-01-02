@@ -3,12 +3,16 @@
 What changed in each version. Downloads are on the
 [releases page](https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/releases).
 
-## Not released yet
+## 1.0 beta 3 (2 January 2027)
+
+**New**
+
+- Settings shows which version you have.
 
 **Safer**
 
 - The installed app no longer runs other programs' code through Electron's developer switches, and checks its own program files when it starts.
-- Other websites can't tell any more that the app is running on your PC.
+- Other websites can't read the app's version or anything else from its engine.
 - Malformed requests to the app's engine are refused cleanly, and a refused profile change no longer overwrites your profiles file.
 - A malformed request from one of your own devices can't stop the relay's measuring helper any more.
 

@@ -86,6 +86,10 @@ class ApiTest(unittest.TestCase):
         status, body = self.call("GET", "/api/health", token=None)
         self.assertEqual((status, body["ok"]), (200, True))
 
+    def test_the_engine_and_the_app_have_the_same_version(self):
+        package = Path(__file__).resolve().parents[1] / "ui" / "package.json"
+        self.assertEqual(server.VERSION, json.loads(package.read_text(encoding="utf-8"))["version"])
+
     def test_token_required(self):
         self.assertEqual(self.call("GET", "/api/status", token=None)[0], 401)
         self.assertEqual(self.call("GET", "/api/status", token="wrong" * 8)[0], 401)
