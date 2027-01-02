@@ -11,14 +11,11 @@ your own WireGuard relay; that part is built, but [not yet proven from a Windows
 It works for anything that needs a steady connection: competitive games, video calls, remote desktop, trading terminals.
 There are no game-specific hacks, and it never reads or changes game memory or packets.
 
-_The pictures below are from a real PC, taken before the app got its new look._
-
-![Overview: both network paths, every probe drawn, and the latest decision](docs/images/overview.png)
-
-<sub>Every screenshot is the real app on a real, unsteady Wi-Fi connection. No numbers are staged.</sub>
-
-
 **[Website](https://krishnachaitanya17744.github.io/adaptive-route-optimizer/)** · **[Download the beta](https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/releases/latest)** (Windows 10 and 11) · [What changed](CHANGELOG.md)
+
+![Overview: a 3D gaming PC above both network paths, with every probe drawn](docs/images/overview.webp)
+
+<sub>The pictures show the app's own screens with a made-up example match, not results from a real connection.</sub>
 
 ## Why another one
 
@@ -36,35 +33,38 @@ Times your router, your ISP and the internet every second while a game is open. 
 and it tells you what your connection was doing right then, including "your connection was fine, look at your FPS or the
 game server".
 
-![Lag watch: a live session, with each lag moment placed in the row for where it started](docs/images/lag-watch.png)
+![Lag watch: a live session with one spike, placed in the Wi-Fi and router row](docs/images/lag-watch.webp)
 
-Each lag moment lands in the row for where it started. In this session the router answered pings too late to be judged, so
-the app says "unclear" instead of guessing.
+Each lag moment lands in the row for where it started. Here the router slowed down together with the internet, so the spike
+began in the Wi-Fi or the router itself. When the evidence doesn't settle it, the app says "unclear" instead of guessing.
+
+### What would fix your lag
+
+Ranks a cable, pausing downloads, your ISP and a relay by how many of your own recorded lag moments each could have avoided
+at best. So you know whether a server is worth renting before you pay for one.
+
+![Relay: the possible fixes, ranked by how many of 40 example lag moments each could have avoided](docs/images/relay.webp)
 
 ### When your line is bad
 
 A strip for each day in 15-minute blocks, and an hour-by-hour heatmap built from your own logs. Every number says what was
 measured and how.
 
-![Activity: a day of the direct path in 15-minute blocks](docs/images/activity.png)
+![Activity: a heatmap of the last days, hour by hour, with the evenings worst](docs/images/heatmap.webp)
 
 ### Where to rent the server
 
 Times the trip from your PC to rentable regions, so you know which one is steadiest before you pay for it.
 
-![Server scout: rentable regions sorted by their worst 5%](docs/images/scout.png)
-
 ### And also
 
-- **What would fix your lag:** ranks pausing downloads, a cable, your ISP and a relay by how many of your own recorded lag
-  moments each could have avoided at best.
 - **Checks you run when you need them:** ready to play, where a problem starts, every stop on the way, lag when the line
   is busy (bufferbloat), Wi-Fi channels and neighbours, UDP next to ping, and Wi-Fi against USB tethering.
 - **Test a change:** measure "desk", then "next to the router". It says which is better, or that the difference is only
   your line's normal ups and downs.
 - **Mini window:** the live ping above your game. An ordinary window, so nothing is drawn into the game.
 
-  ![Mini window with the live ping and the last minute](docs/images/mini.png)
+  ![Mini window with the live ping and the last minute](docs/images/mini.webp)
 
 - **Finds your games:** reads what Steam, Epic, Riot, GOG, Ubisoft Connect and Xbox have installed.
 - **Light:** the backend uses about 1% of one CPU core while it times three points every second.
