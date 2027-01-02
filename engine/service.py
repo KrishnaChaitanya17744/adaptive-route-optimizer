@@ -32,7 +32,7 @@ from core import config
 from discovery import games as games_mod
 from engine import session as session_mod
 from engine import watch as watch_mod
-from engine.route_engine import RouteDecisionEngine, other
+from engine.route_engine import RouteDecisionEngine
 from telemetry import probes
 from tunnel import netinfo
 from tunnel import tunnel_manager

@@ -11,7 +11,6 @@ engine *would* have made, never live results, and nothing here talks to the UI o
 
 import argparse
 import copy
-import json
 import sys
 from collections import Counter
 from datetime import datetime
@@ -20,7 +19,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from core import config
+from core import config, jsonl
 from engine.route_engine import RouteDecisionEngine
 from engine.service import comparison_series
 
@@ -35,11 +34,7 @@ def replay(files, params, start_route="direct"):
     critical = 0
     cycles = 0
     for f in files:
-        for line in Path(f).read_text(encoding="utf-8").splitlines():
-            try:
-                e = json.loads(line)
-            except json.JSONDecodeError:
-                continue
+        for e in jsonl.entries(f):
             if e.get("schema") == 2 and e.get("type") == "network_change":
                 for m in engine.routes.values():
                     m.clear()

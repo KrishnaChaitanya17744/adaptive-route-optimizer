@@ -16,7 +16,6 @@ from unittest import mock
 from core import config
 from discovery import games
 from engine import watch
-from engine.service import Service
 from tests import test_engine as mocks
 from tests.test_engine import FakeTunnel, svc_settings
 from tunnel import netinfo

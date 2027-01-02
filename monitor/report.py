@@ -18,10 +18,12 @@ import sys
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from core import jsonl
 from telemetry.stats import percentile
 
 SPIKE_MS = 20.0
@@ -33,50 +35,46 @@ def _r(x):
     return round(x, 2) if x is not None else None
 
 
-def build(files, spike_ms=SPIKE_MS):
-    samples, sent, cycles = defaultdict(list), Counter(), Counter()
-    meta = {}
-    events = Counter()
-    decisions = Counter()
-    first = last = None
-    switches, network_changes, alerts = [], [], []
-    per_cycle = []  # (timestamp, [(key, samples)]) for the day strip
-    for f in files:
-        for line in Path(f).read_text(encoding="utf-8").splitlines():
-            try:
-                e = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if e.get("schema") != 2:
-                continue
-            ts = e.get("timestamp")
-            first, last = first or ts, ts or last
-            kind = e.get("type")
-            events[kind] += 1
-            if kind == "cycle":
-                per_cycle.append((ts, [((r["name"], r.get("path", "direct"), bool(r.get("estimated"))),
-                                        r.get("samples") or []) for r in e.get("results", [])
-                                       if r.get("role") != "relay"]))
-                for r in e.get("results", []):
-                    if r.get("role") == "relay":
-                        continue
-                    key = (r["name"], r.get("path", "direct"), bool(r.get("estimated")))
-                    meta[key] = (r.get("method"), r.get("label") or r["name"])
-                    cycles[key] += 1
-                    sent[key] += len(r.get("samples") or [])
-                    samples[key].extend(r.get("samples") or [])
-            elif kind == "decision":
-                decisions[e.get("code", "")] += 1
-            if kind in ("manual", "fallback") and e.get("action") == "applied":
-                switches.append({"timestamp": ts, "kind": kind, "to": e.get("target") or "direct"})
-            if kind == "decision" and e.get("action") == "applied":
-                switches.append({"timestamp": ts, "kind": "auto", "to": e.get("alternate")})
-            if kind == "network_change":
-                network_changes.append({"timestamp": ts, "from_ip": e.get("from_ip"), "to_ip": e.get("to_ip")})
-            if kind == "alert":
-                alerts.append({"timestamp": ts, "reason": e.get("reason")})
+def _read(files):
+    """What the log files hold: samples per target and path, the cycles in order, and what the engine did."""
+    log = SimpleNamespace(samples=defaultdict(list), cycles=Counter(), meta={}, per_cycle=[], events=Counter(),
+                          decisions=Counter(), first=None, last=None, switches=[], network_changes=[], alerts=[])
+    for e in (e for f in files for e in jsonl.entries(f) if e.get("schema") == 2):
+        ts, kind = e.get("timestamp"), e.get("type")
+        log.first, log.last = log.first or ts, ts or log.last
+        log.events[kind] += 1
+        if kind == "cycle":
+            rows = []
+            for r in e.get("results", []):
+                if r.get("role") == "relay":
+                    continue
+                key = (r["name"], r.get("path", "direct"), bool(r.get("estimated")))
+                values = r.get("samples") or []
+                rows.append((key, values))
+                log.meta[key] = (r.get("method"), r.get("label") or r["name"])
+                log.cycles[key] += 1
+                log.samples[key].extend(values)
+            log.per_cycle.append((ts, rows))
+        elif kind == "decision":
+            log.decisions[e.get("code", "")] += 1
+            if e.get("action") == "applied":
+                log.switches.append({"timestamp": ts, "kind": "auto", "to": e.get("alternate")})
+        elif kind in ("manual", "fallback") and e.get("action") == "applied":
+            log.switches.append({"timestamp": ts, "kind": kind, "to": e.get("target") or "direct"})
+        elif kind == "network_change":
+            log.network_changes.append({"timestamp": ts, "from_ip": e.get("from_ip"), "to_ip": e.get("to_ip")})
+        elif kind == "alert":
+            log.alerts.append({"timestamp": ts, "reason": e.get("reason")})
+    return log
 
-    medians = {k: percentile([s for s in v if s is not None], 50) for k, v in samples.items()}
+
+def _state(b):
+    n = b["samples"] or 1
+    return "loss" if b["failed"] / n >= LOSS_SHARE else "spiky" if b["spikes"] / n >= SPIKE_SHARE else "steady"
+
+
+def _timeline(per_cycle, medians, spike_ms):
+    """One entry per 15 minutes of the direct path."""
     buckets = {}
     for ts, rows in per_cycle:
         try:
@@ -86,34 +84,35 @@ def build(files, spike_ms=SPIKE_MS):
         slot = t.strftime("%Y-%m-%dT%H:") + f"{t.minute // 15 * 15:02d}"
         b = buckets.setdefault(slot, {"slot": slot, "cycles": 0, "samples": 0, "failed": 0, "spikes": 0})
         b["cycles"] += 1
-        for key, smp in rows:
+        for key, values in rows:
             if key[1] != "direct":
                 continue
-            b["samples"] += len(smp)
-            b["failed"] += sum(1 for x in smp if x is None)
-            med = medians.get(key)
-            b["spikes"] += sum(1 for x in smp if x is not None and med is not None and x > med + spike_ms)
-    def state(b):
-        n = b["samples"] or 1
-        return "loss" if b["failed"] / n >= LOSS_SHARE else "spiky" if b["spikes"] / n >= SPIKE_SHARE else "steady"
-    timeline = [dict(b, state=state(b)) for _, b in sorted(buckets.items())]
+            med = medians[key]
+            b["samples"] += len(values)
+            b["failed"] += sum(1 for x in values if x is None)
+            b["spikes"] += sum(1 for x in values if x is not None and x > med + spike_ms)
+    return [dict(b, state=_state(b)) for _, b in sorted(buckets.items())]
 
+
+def build(files, spike_ms=SPIKE_MS):
+    log = _read(files)
+    answered = {k: sorted(s for s in v if s is not None) for k, v in log.samples.items()}
+    medians = {k: percentile(v, 50) for k, v in answered.items()}
     targets = []
-    for key in sorted(samples):
+    for key in sorted(log.samples):
         name, path, est = key
-        ok = [s for s in samples[key] if s is not None]
-        med = percentile(ok, 50)
+        ok, med, sent = answered[key], medians[key], len(log.samples[key])
         targets.append({
-            "target": name, "label": meta[key][1], "path": path, "estimated": est, "method": meta[key][0],
-            "cycles": cycles[key],
-            "samples": sent[key], "failed": sent[key] - len(ok),
-            "failure_pct": _r(100.0 * (sent[key] - len(ok)) / sent[key]) if sent[key] else None,
+            "target": name, "label": log.meta[key][1], "path": path, "estimated": est, "method": log.meta[key][0],
+            "cycles": log.cycles[key], "samples": sent, "failed": sent - len(ok),
+            "failure_pct": _r(100.0 * (sent - len(ok)) / sent) if sent else None,
             "p50": _r(med), "p95": _r(percentile(ok, 95)), "p99": _r(percentile(ok, 99)),
-            "spikes": sum(1 for s in ok if s > med + spike_ms) if ok else 0,
+            "spikes": sum(1 for s in ok if s > med + spike_ms),
         })
-    return {"files": [str(f) for f in files], "first": first, "last": last, "spike_ms": spike_ms,
-            "cycles": events["cycle"], "targets": targets, "timeline": timeline, "decisions": dict(decisions),
-            "switches": switches, "network_changes": network_changes, "alerts": alerts}
+    return {"files": [str(f) for f in files], "first": log.first, "last": log.last, "spike_ms": spike_ms,
+            "cycles": log.events["cycle"], "targets": targets,
+            "timeline": _timeline(log.per_cycle, medians, spike_ms), "decisions": dict(log.decisions),
+            "switches": log.switches, "network_changes": log.network_changes, "alerts": log.alerts}
 
 
 def to_markdown(rep):

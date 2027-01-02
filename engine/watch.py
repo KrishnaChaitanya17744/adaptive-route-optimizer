@@ -24,6 +24,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
+from core import jsonl
 from telemetry import fault, probes, wifi
 from telemetry.stats import LATE_MS, percentile, summarize
 
@@ -301,11 +302,7 @@ def analyze(header, rows, marks):
 
 def read_session(path):
     header, rows, marks = None, [], []
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        try:
-            e = json.loads(line)
-        except json.JSONDecodeError:
-            continue  # a line cut short by a crash or power loss
+    for e in jsonl.entries(path):
         if "app" in e:
             header = e
         elif "mark" in e:

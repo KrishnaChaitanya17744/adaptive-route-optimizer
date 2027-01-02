@@ -27,7 +27,7 @@ def successive_jitter(rtts):
     """Mean |RTT[i] - RTT[i-1]| over consecutive successful samples."""
     if len(rtts) < 2:
         return 0.0 if rtts else None
-    return statistics.mean(abs(b - a) for a, b in zip(rtts, rtts[1:]))
+    return statistics.fmean(abs(b - a) for a, b in zip(rtts, rtts[1:]))
 
 
 LATE_MS = 5.0  # routers are timed to 1 ms at best, and nobody's lag hides in less than this
@@ -59,7 +59,7 @@ def summarize(samples):
     }
     if ok:
         out.update({
-            "mean": round(statistics.mean(ok), 2),
+            "mean": round(statistics.fmean(ok), 2),
             "min": round(min(ok), 2),
             "max": round(max(ok), 2),
             "p50": round(percentile(ok, 50), 2),
@@ -87,7 +87,7 @@ def summarize_series(series):
     ok = [p for p in parts if p["received"]]
     if ok:
         for key in ("mean", "p50", "p95", "jitter", "stdev"):
-            out[key] = round(statistics.mean(p[key] for p in ok), 2)
+            out[key] = round(statistics.fmean(p[key] for p in ok), 2)
         out["min"] = min(p["min"] for p in ok)
         out["max"] = max(p["max"] for p in ok)
     return out
