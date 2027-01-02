@@ -63,12 +63,20 @@ SETTINGS_EDITABLE = {"mode", "active_profile", "routing_mode", "protected_proces
                      "tray_ping", "ignored_games",
                      "probe", "engine"}
 _LOG_NAME = re.compile(r"^[\w.\-]+\.jsonl$")
+MAX_BODY = 1_000_000
 
 
 class ApiError(Exception):
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
+
+
+def _whole(value, name):
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ApiError(400, f"{name} must be a whole number")
 
 
 class Api:
@@ -85,7 +93,7 @@ class Api:
         return self.service.snapshot()
 
     def history(self, q):
-        limit = max(1, min(int(q.get("limit", ["100"])[0]), 300))
+        limit = max(1, min(_whole(q.get("limit", ["100"])[0], "limit"), 300))
         with self.service.lock:
             return list(self.service.events)[-limit:]
 
@@ -262,28 +270,26 @@ class Api:
         if isinstance(new["protected_processes"], list):  # "cs2" means cs2.exe
             new["protected_processes"] = [n if n.lower().endswith(".exe") else f"{n}.exe"
                                           for n in (str(x).strip() for x in new["protected_processes"]) if n]
-        if new["active_profile"] not in self.service.profiles["profiles"]:
-            raise ApiError(400, f"unknown profile {new['active_profile']!r}")
         try:
             config.validate_settings(new)
         except config.ConfigError as e:
             raise ApiError(400, str(e))
+        if new["active_profile"] not in self.service.profiles["profiles"]:
+            raise ApiError(400, f"unknown profile {new['active_profile']!r}")
         config.save_settings(new)
         self.service.reload(settings=new)
         return new
 
     def put_profiles(self, body):
-        if not isinstance(body, dict) or not isinstance(body.get("profiles"), dict):
-            raise ApiError(400, "expected {'profiles': {...}}")
         try:
-            config.save_profiles(body)
-            profiles = config.load_profiles()
+            config.validate_profiles(body)
         except config.ConfigError as e:
             raise ApiError(400, str(e))
-        if self.service.settings["active_profile"] not in profiles["profiles"]:
+        if self.service.settings["active_profile"] not in body["profiles"]:
             raise ApiError(400, "the active profile cannot be removed")
-        self.service.reload(profiles=profiles)
-        return profiles
+        config.save_profiles(body)  # only now: a refused change leaves the file as it was
+        self.service.reload(profiles=body)
+        return body
 
     def set_route(self, body):
         try:
@@ -310,7 +316,7 @@ class Api:
 
     def discover(self, body):
         process = str(body.get("process", ""))
-        capture_s = int(body.get("capture_s", 0))
+        capture_s = _whole(body.get("capture_s", 0), "capture_s")
         if not re.match(r"^[\w.\- ]{1,64}(\.exe)?$", process, re.IGNORECASE):
             raise ApiError(400, "invalid process name")
         if not 0 <= capture_s <= 120:
@@ -330,6 +336,8 @@ class Api:
         eps = body.get("endpoints") or []
         if not re.match(r"^[\w\-]{1,32}$", profile) or not eps:
             raise ApiError(400, "profile name and endpoints required")
+        if not isinstance(eps, list) or not all(isinstance(e, dict) and isinstance(e.get("ip"), str) for e in eps):
+            raise ApiError(400, "endpoints must be a list of {ip, port, proto}")
         profiles = copy.deepcopy(self.service.profiles)
         prof = profiles["profiles"].setdefault(profile, {"name": profile, "description": "", "targets": []})
         prof.setdefault("processes", [])
@@ -383,23 +391,41 @@ def make_handler(api, token, port_ref):
             pass
 
         def _cors(self):
+            """Lets a page read the answer. The UI's origin is "null" (file://), which any page can have too,
+            so the token decides: without it other websites can't even tell that the app is running."""
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
 
         def _drain(self):
             """Read what the client sent before answering: Windows drops the answer if data is left unread."""
-            length = int(self.headers.get("Content-Length") or 0)
-            if not self.body_read and 0 < length <= 1_000_000:
+            if not self.body_read and self.length:
                 self.connection.settimeout(2)
-                self.rfile.read(length)
+                try:
+                    self.rfile.read(min(self.length, MAX_BODY))
+                except TimeoutError:  # it promised more than it sent
+                    self.close_connection = True
             self.body_read = True
+
+        def _read_length(self):
+            """How much body follows. When that is unclear the connection is closed after the answer, so that
+            what is left of the body can't be taken for the next request."""
+            given = self.headers.get("Content-Length") or "0"
+            clear = given.isascii() and given.isdigit() and "Transfer-Encoding" not in self.headers
+            self.length = int(given[:20]) if clear else MAX_BODY
+            if not clear or self.length > MAX_BODY:
+                self.close_connection = True
+            if not clear:
+                raise ApiError(400, "bad Content-Length")
 
         def _send(self, status, payload):
             self._drain()
             body = json.dumps(payload, default=str).encode()
             self.send_response(status)
-            self._cors()
+            if self.trusted:
+                self._cors()
+            if self.close_connection:
+                self.send_header("Connection", "close")
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -412,16 +438,15 @@ def make_handler(api, token, port_ref):
         def _authorized(self, query):
             supplied = (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip() \
                 or query.get("token", [""])[0]
-            return hmac.compare_digest(supplied, token)
+            return hmac.compare_digest(supplied.encode("utf-8", "replace"), token.encode())
 
         def _body(self):
-            length = int(self.headers.get("Content-Length") or 0)
-            if length > 1_000_000:
+            if self.length > MAX_BODY:
                 raise ApiError(413, "body too large")
             self.body_read = True
             try:
-                data = json.loads(self.rfile.read(length) or b"{}")
-            except json.JSONDecodeError:
+                data = json.loads(self.rfile.read(self.length) or b"{}")
+            except (ValueError, RecursionError):  # not JSON, not text, or nested absurdly deep
                 raise ApiError(400, "invalid JSON")
             if not isinstance(data, dict):
                 raise ApiError(400, "JSON object expected")
@@ -436,14 +461,16 @@ def make_handler(api, token, port_ref):
         def _dispatch(self, method):
             url = urlparse(self.path)
             query = parse_qs(url.query)
-            self.body_read = False
+            self.body_read, self.trusted, self.length = False, False, 0
             try:
+                self._read_length()
                 if not self._host_ok():
                     raise ApiError(403, "bad Host header")
                 if url.path == "/api/health":
                     return self._send(200, {"ok": True, "version": VERSION, "elevated": tunnel_manager.is_admin()})
                 if not self._authorized(query):
                     raise ApiError(401, "missing or wrong token")
+                self.trusted = True
                 if method == "GET" and url.path == "/api/events":
                     return self._stream()
                 if method == "GET" and url.path in get_routes:
@@ -520,11 +547,3 @@ def serve(service, port, token, discovery=None, ready=None):
     finally:
         httpd.server_close()
 
-
-def wait_until(predicate, timeout=5.0):
-    end = time.time() + timeout
-    while time.time() < end:
-        if predicate():
-            return True
-        time.sleep(0.05)
-    return False

@@ -1,5 +1,8 @@
 import ipaddress
+import json
+import socket
 import struct
+import threading
 import unittest
 from unittest import mock
 
@@ -112,10 +115,42 @@ class ProbeAgentTest(unittest.TestCase):
             ("10.8.0.2", {"method": "http"}),
             ("10.8.0.2", {"magic": "nope"}),
             ("10.8.0.2", {"port": 0}),
+            ("10.8.0.2", {"ip": 16843009}),                    # 1.1.1.1 as a number
+            ("10.8.0.2", {"interval": "soon"}),
+            ("10.8.0.2", {"interval": None}),
+            ("10.8.0.2", {"interval": float("nan")}),
         ]
         for src, override in cases:
             with self.subTest(src=src, override=override):
                 self.assertIsNotNone(probe_agent.validate(dict(self.OK, **override), src, self.NET))
+
+    def test_it_keeps_answering_after_nonsense(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
+            free.bind(("127.0.0.1", 0))
+            address = free.getsockname()
+        threading.Thread(target=probe_agent.serve, args=(*address, "127.0.0.0/8"), kwargs={"max_rps": 1000},
+                         daemon=True).start()
+        nonsense = [b"", b"\xff", b"[]", b"[" * 2000, json.dumps(dict(self.OK, interval="soon")).encode(),
+                    json.dumps(dict(self.OK, ip=16843009)).encode()]
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(0.5)
+            ask = json.dumps({"magic": "nope", "id": "still there"}).encode()
+
+            def answered():
+                for _ in range(10):  # it may still be starting
+                    try:
+                        s.sendto(ask, address)
+                        while True:
+                            if json.loads(s.recv(2048))["id"] == "still there":
+                                return True
+                    except OSError:
+                        continue
+                return False
+            self.assertTrue(answered())
+            for data in nonsense:
+                with self.subTest(data[:40]):
+                    s.sendto(data, address)
+                    self.assertTrue(answered())
 
 
 if __name__ == "__main__":

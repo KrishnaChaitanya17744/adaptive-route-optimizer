@@ -107,6 +107,7 @@ def validate_settings(s):
     for key in ("protected_processes", "ignored_games", "steered_prefixes"):
         _require(isinstance(s.get(key), list) and all(isinstance(x, str) for x in s[key]),
                  f"{key} must be a list of names")
+    _require(isinstance(s.get("active_profile"), str), "active_profile must be a name")
     _require(s["mode"] in MODES, f"mode must be one of {MODES}")
     _require(s["routing_mode"] in ROUTING_MODES, f"routing_mode must be one of {ROUTING_MODES}")
     _require(isinstance(s["mtu"], int) and 1280 <= s["mtu"] <= 1500, "mtu must be an integer 1280-1500")
@@ -159,6 +160,7 @@ def save_settings(settings, path=None):
 
 
 def validate_target(t):
+    _require(isinstance(t, dict), "a target must be an object")
     _require(isinstance(t.get("name"), str) and t["name"], "target needs a name")
     _require(isinstance(t.get("host"), str) and t["host"], f"target {t.get('name')} needs a host")
     _require(t.get("method") in PROBE_METHODS, f"target {t['name']}: method must be one of {PROBE_METHODS}")
@@ -169,6 +171,20 @@ def validate_target(t):
     return t
 
 
+def validate_profiles(data):
+    _require(isinstance(data, dict) and isinstance(data.get("profiles"), dict) and data["profiles"],
+             "profiles.json needs a 'profiles' object")
+    for name, profile in data["profiles"].items():
+        _require(isinstance(profile, dict) and isinstance(profile.get("targets", []), list),
+                 f"profile {name} is not valid")
+        processes = profile.get("processes", [])
+        _require(isinstance(processes, list) and all(isinstance(p, str) for p in processes),
+                 f"profile {name}: processes must be a list of names")
+        for t in profile.get("targets", []):
+            validate_target(t)
+    return data
+
+
 def load_profiles(path=None):
     path = Path(path or PROFILES_FILE)
     try:
@@ -177,21 +193,12 @@ def load_profiles(path=None):
         raise ConfigError(f"{path} not found")
     except ValueError as e:
         raise ConfigError(f"{path} is not valid JSON: {e}")
-    _require(isinstance(data, dict) and isinstance(data.get("profiles"), dict) and data["profiles"],
-             "profiles.json needs a 'profiles' object")
-    for name, profile in data["profiles"].items():
-        _require(isinstance(profile, dict) and isinstance(profile.get("targets", []), list),
-                 f"profile {name} is not valid")
-        for t in profile.get("targets", []):
-            validate_target(t)
-    return data
+    return validate_profiles(data)
 
 
 def save_profiles(profiles, path=None):
     path = Path(path or PROFILES_FILE)
-    for profile in profiles["profiles"].values():
-        for t in profile.get("targets", []):
-            validate_target(t)
+    validate_profiles(profiles)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(profiles, indent=2) + "\n", encoding="utf-8")

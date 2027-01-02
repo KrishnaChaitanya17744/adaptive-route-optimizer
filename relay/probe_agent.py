@@ -61,7 +61,7 @@ def validate(req, src_ip, subnet):
     if req.get("magic") != MAGIC:
         return "bad magic"
     try:
-        dst = ipaddress.IPv4Address(req.get("ip"))
+        dst = ipaddress.IPv4Address(str(req.get("ip")))
     except ValueError:
         return "bad ip"
     if not dst.is_global:
@@ -72,6 +72,9 @@ def validate(req, src_ip, subnet):
         return "bad port"
     if not (isinstance(req.get("count"), int) and 1 <= req["count"] <= MAX_COUNT):
         return f"count must be 1-{MAX_COUNT}"
+    interval = req.get("interval", 0.2)
+    if not isinstance(interval, (int, float)) or not 0 <= interval <= 60:
+        return "bad interval"
     return None
 
 
@@ -99,7 +102,7 @@ def serve(host, port, subnet, max_rps=5):
         recent.append(now)
         try:
             req = json.loads(data)
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, RecursionError):
             continue
         if not isinstance(req, dict):
             continue

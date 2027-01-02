@@ -1,7 +1,9 @@
 """API tests against a real HTTP server on a random port, with the TEST MOCK service from test_engine."""
 
+import http.client
 import json
 import re
+import socket
 import tempfile
 import threading
 import unittest
@@ -150,6 +152,63 @@ class ApiTest(unittest.TestCase):
         for _ in range(20):
             self.assertEqual(self.call("POST", "/api/settings", {"x": "y" * 200_000}, token=None)[0], 401)
 
+    def raw(self, request):
+        """Send bytes as they are, for requests no well-behaved client makes. Returns the whole answer."""
+        with socket.create_connection(self.httpd.server_address, timeout=5) as s:
+            s.sendall(request.replace("HOST", "127.0.0.1:%d" % self.httpd.server_address[1]).encode("latin-1"))
+            s.shutdown(socket.SHUT_WR)
+            return b"".join(iter(lambda: s.recv(65536), b"")).decode()
+
+    def test_malformed_requests_are_refused(self):
+        auth = f"Authorization: Bearer {TOKEN}\r\n"
+        for name, request, expected in (
+                ("length is not a number", "GET /api/health HTTP/1.1\r\nHost: HOST\r\nContent-Length: x\r\n\r\n", "400"),
+                ("length is negative", f"POST /api/mode HTTP/1.1\r\nHost: HOST\r\n{auth}Content-Length: -5\r\n\r\n", "400"),
+                ("chunked", f"POST /api/mode HTTP/1.1\r\nHost: HOST\r\n{auth}Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+                 "400"),
+                ("token with an accent", "GET /api/status HTTP/1.1\r\nHost: HOST\r\nAuthorization: Bearer \xe9\r\n\r\n",
+                 "401")):
+            with self.subTest(name):
+                answer = self.raw(request)
+                self.assertEqual(answer.split(" ")[1] if answer else "no answer", expected)
+
+    def test_an_oversized_body_is_never_taken_for_the_next_request(self):
+        hidden = "GET /api/health HTTP/1.1\r\nHost: HOST\r\n\r\n"
+        for name, sent in (("right at the start", ""), ("past the part that is read", "x" * server.MAX_BODY)):
+            with self.subTest(name):
+                try:
+                    answer = self.raw("POST /api/mode HTTP/1.1\r\nHost: HOST\r\nContent-Length: 2000000\r\n\r\n"
+                                      + sent + hidden)
+                except ConnectionError:  # closed while data was still coming: refused just as well
+                    continue
+                self.assertLessEqual(answer.count("HTTP/1.1 "), 1, answer)
+
+    def test_other_websites_cannot_read_answers_without_the_token(self):
+        for path, token, readable in (("/api/health", None, False), ("/api/status", None, False),
+                                      ("/api/status", TOKEN, True)):
+            with self.subTest(path=path, token=bool(token)):
+                c = http.client.HTTPConnection(*self.httpd.server_address, timeout=5)
+                self.addCleanup(c.close)
+                c.request("GET", path, headers={"Origin": "https://evil.example",
+                                                **({"Authorization": f"Bearer {token}"} if token else {})})
+                r = c.getresponse()
+                r.read()
+                self.assertEqual(r.getheader("Access-Control-Allow-Origin") is not None, readable)
+
+    def test_wrong_types_are_the_senders_mistake(self):
+        for method, path, body in (
+                ("GET", "/api/history?limit=lots", None),
+                ("POST", "/api/discovery", {"process": "game.exe", "capture_s": "soon"}),
+                ("POST", "/api/discovery", {"process": "game.exe", "capture_s": None}),
+                ("POST", "/api/discovery/save", {"profile": "t", "endpoints": ["45.10.20.30"]}),
+                ("POST", "/api/discovery/save", {"profile": "t", "endpoints": {"ip": "45.10.20.30"}}),
+                ("PUT", "/api/settings", {"active_profile": ["gaming"]}),
+                ("PUT", "/api/profiles", {"profiles": {"baseline": 5}}),
+                ("PUT", "/api/profiles", {"profiles": {"baseline": {"targets": ["1.1.1.1"]}}}),
+                ("PUT", "/api/profiles", {"profiles": {"baseline": {"targets": [], "processes": 5}}})):
+            with self.subTest(path=path, body=body):
+                self.assertEqual(self.call(method, path, body)[0], 400)
+
     def test_shutdown_requires_token(self):
         self.assertEqual(self.call("POST", "/api/shutdown", token=None)[0], 401)
 
@@ -161,6 +220,41 @@ class ApiTest(unittest.TestCase):
             while not line.startswith("event:"):
                 line = r.readline().decode()
         self.assertIn(line.strip(), ("event: cycle", "event: decision"))
+
+
+class RejectedProfilesTest(unittest.TestCase):
+    """A refused change must leave the file on disk as it was."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.file = Path(d.name) / "profiles.json"
+        self.good = {"profiles": {"baseline": {"targets": [{"name": "a", "host": "1.1.1.1", "method": "icmp"}]}}}
+        self.file.write_text(json.dumps(self.good), encoding="utf-8")
+        for name, value in (("PROFILES_FILE", self.file), ("SETTINGS_FILE", self.file.with_name("settings.json"))):
+            patch = mock.patch.object(config, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.api = server.Api(Service(svc_settings(active_profile="baseline"), json.loads(json.dumps(self.good)),
+                                      tunnel=FakeTunnel(), session=FakeSession(), net=FakeNet(), log_dir=d.name))
+
+    def test_refused_profiles_are_not_saved(self):
+        for name, body in (("no profiles left", {"profiles": {}}),
+                           ("the one in use is gone", {"profiles": {"other": {"targets": []}}}),
+                           ("a target without a port", {"profiles": {"baseline": {"targets": [
+                               {"name": "a", "host": "1.1.1.1", "method": "tcp"}]}}})):
+            with self.subTest(name):
+                with self.assertRaises(server.ApiError) as e:
+                    self.api.put_profiles(body)
+                self.assertEqual(e.exception.status, 400)
+                self.assertEqual(json.loads(self.file.read_text(encoding="utf-8")), self.good)
+                self.assertEqual(self.api.service.profiles, self.good)
+
+    def test_accepted_profiles_are_saved_and_used(self):
+        new = {"profiles": {**self.good["profiles"], "gaming": {"targets": [], "processes": ["cs2.exe"]}}}
+        self.assertEqual(self.api.put_profiles(new), new)
+        self.assertEqual(config.load_profiles(), new)
+        self.assertEqual(self.api.service.profiles, new)
 
 
 if __name__ == "__main__":
