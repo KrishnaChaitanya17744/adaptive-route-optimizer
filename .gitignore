@@ -20,7 +20,11 @@ logs/
 config/settings.json
 
 # Local tool settings and private working notes
-.claude/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/check-everything/
+!.claude/skills/release-review/
 CLAUDE.md
 HANDOFF.md
 VISION.md

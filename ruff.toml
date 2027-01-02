@@ -1,0 +1,13 @@
+# Finds likely mistakes in the Python code, not style. Run: ruff check .
+target-version = "py313"
+line-length = 120
+extend-exclude = ["ui", "site"]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B", "PLE"]
+ignore = [
+    "B023",  # the functions made in loops here are used at once, before the variable changes
+    "B904",  # errors shown to the user are replaced on purpose
+    "B905",  # zip() over lists of different length is used to pair neighbours
+    "E731",  # short named lambdas are fine
+]

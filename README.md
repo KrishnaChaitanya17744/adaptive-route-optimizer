@@ -133,6 +133,8 @@ venv\Scripts\python.exe -m unittest discover -s tests -t .   # backend; no admin
 cd ui; npm test                                              # drives the real desktop app on throwaway data, about a minute
 ```
 
+`venv\Scripts\python.exe scripts\check.py` runs the backend tests together with the lint, build, website and library checks, and says which ones this PC couldn't run. Claude Code can do the same with `/check-everything`, and review a version before it is published with `/release-review`.
+
 <details>
 <summary>Command-line tools and the installer</summary>
 
