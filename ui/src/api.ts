@@ -43,17 +43,11 @@ declare global {
   }
 }
 
-let conn: Connection | null = null;
-
+/** Asked every time: the backend can come back on another port. */
 export async function connection(): Promise<Connection> {
-  if (conn) return conn;
-  if (window.aro) {
-    conn = await window.aro.connection();
-  } else {
-    const q = new URLSearchParams(location.search);
-    conn = { base: q.get("base") ?? "http://127.0.0.1:47110", token: q.get("token") ?? "" };
-  }
-  return conn;
+  if (window.aro) return window.aro.connection();
+  const q = new URLSearchParams(location.search);
+  return { base: q.get("base") ?? "http://127.0.0.1:47110", token: q.get("token") ?? "" };
 }
 
 export class ApiError extends Error {

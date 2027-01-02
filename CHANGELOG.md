@@ -3,6 +3,12 @@
 What changed in each version. Downloads are on the
 [releases page](https://github.com/KrishnaChaitanya17744/adaptive-route-optimizer/releases).
 
+## Not released yet
+
+**Fixed**
+
+- If another program took the port of the app's engine just as it was starting, the engine could never start. It now picks a free port every time.
+
 ## 1.0 beta 3 (2 January 2027)
 
 **New**

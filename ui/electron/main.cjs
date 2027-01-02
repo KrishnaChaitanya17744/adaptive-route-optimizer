@@ -146,6 +146,8 @@ async function shutdownBackend() {
 }
 
 async function startBackend() {
+  await pickPort(); // again on every start: another program may have taken the port meanwhile
+  if (quitting) return;
   const { file, args, cwd } = backendCommand();
   const env = { ...process.env, PYTHONUNBUFFERED: "1" };
   const home = dataHome();

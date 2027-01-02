@@ -34,8 +34,8 @@ async function run() {
   const ping = /TTL=/i.test(cp.spawnSync("ping", ["-n", "2", "1.1.1.1"], { encoding: "utf8" }).stdout ?? "");
 
   // Something else owns the usual port: the app has to cope.
-  const squatter = net.createServer().on("error", () => {});
-  squatter.listen(47110, "127.0.0.1");
+  const squatter = net.createServer();
+  await new Promise((done) => squatter.on("error", done).listen(47110, "127.0.0.1", done));
 
   const launch = (scenario) =>
     new Promise((resolve) => {
@@ -479,11 +479,24 @@ function drive() {
       });
       await test("the backend dies: the app says so and brings it back", async () => {
         await press("Overview", `document.querySelector(".rail")`);
+        const address = () => js("window.aro.connection().then((c) => c.base)");
+        const before = await address();
         backends.at(-1).kill();
+        // and another program takes its port before it is back
+        const thief = net.createServer();
+        const take = () =>
+          new Promise((done) =>
+            thief
+              .once("error", () => done(false))
+              .listen({ port: Number(new URL(before).port), host: "127.0.0.1", exclusive: true }, () => done(true)),
+          );
+        await until("the old port", take, 2500);
         await shows("The measurement service stopped");
         await shot("service-stopped");
         await until("the service again", async () => !(await text()).includes("The measurement service"), 25000);
         is(backends.length === 2, `${backends.length} backends were started`);
+        is((await address()) !== before, "it is still on the port that was taken");
+        thief.close();
       });
       await test("a damaged settings file is kept aside, and the app starts", async () => {
         fs.writeFileSync(path.join(home, "settings.json"), '{"mode": "reco');
