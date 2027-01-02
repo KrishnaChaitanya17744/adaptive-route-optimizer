@@ -33,6 +33,15 @@ jobs:
       - run: npm ci
         working-directory: ui
       - run: powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+      # the finished program must not run other people's code: no Node mode, no debugger, only its own checked files
+      - run: |
+          $fuses = npx electron-fuses read --app "release/win-unpacked/Adaptive Route Optimizer.exe" | Out-String
+          $fuses
+          foreach ($want in "RunAsNode is Disabled", "EnableNodeOptionsEnvironmentVariable is Disabled", "EnableNodeCliInspectArguments is Disabled",
+                            "EnableEmbeddedAsarIntegrityValidation is Enabled", "OnlyLoadAppFromAsar is Enabled") {
+            if (-not $fuses.Contains($want)) { throw "expected: $want" }
+          }
+        working-directory: ui
       - uses: actions/upload-artifact@v7
         with:
           name: setup

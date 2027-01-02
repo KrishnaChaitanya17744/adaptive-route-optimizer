@@ -18,6 +18,7 @@ const {
   shell,
   nativeImage,
   nativeTheme,
+  session,
 } = require("electron");
 const { spawn, execFile } = require("node:child_process");
 const crypto = require("node:crypto");
@@ -539,6 +540,9 @@ ipcMain.handle("set-login-item", (_e, enabled) => {
 
 app.whenReady().then(async () => {
   app.setAppUserModelId("dev.adaptiveroute.optimizer");
+  // the pages copy reports and pictures, and nothing else: no camera, microphone, location and so on
+  const allowed = ["clipboard-sanitized-write", "notifications"];
+  session.defaultSession.setPermissionRequestHandler((_contents, what, answer) => answer(allowed.includes(what)));
   globalShortcut.register(LAG_KEY, markLag); // false when another app already owns the keys; Lag watch says so
   const letter = MINI_KEYS.find((k) => globalShortcut.register(`Control+Alt+${k}`, toggleMini));
   if (letter) miniKey = `Ctrl + Alt + ${letter}`;
